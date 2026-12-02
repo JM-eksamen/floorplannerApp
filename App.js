@@ -11,7 +11,7 @@ export default function App() {
       <Stack.Navigator>
         <Stack.Screen name="Home"  component={Home} />
         <Stack.Screen name="Login" component={Auth} />
-        <Stack.Screen name="Projects" component={Project} />
+        <Stack.Screen name="Project" component={Project} />
       </Stack.Navigator>
     </NavigationContainer>
   );
