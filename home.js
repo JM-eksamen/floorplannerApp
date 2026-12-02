@@ -89,8 +89,8 @@ export default function Home({ navigation }) {
 
       <ScrollView>
         {projects.map((project) => (
-          <Pressable key={project.id}>
-            onPress={() => navigation.navigate("Project", { project })}
+          <Pressable key={project.id}
+            onPress={() => navigation.navigate("Project", { project })}>
             <Text>{project.title}</Text>
           </Pressable>
         ))}
