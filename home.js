@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { View, Text, Pressable } from "react-native";
+import { View, ScrollView, Text, TextInput, Pressable, Button } from "react-native";
 import {
   collection,
   addDoc,
@@ -72,7 +72,21 @@ export default function Home({ navigation }) {
 
   return (
     <View>
-      <Text>projects</Text>
+        <TextInput
+        placeholder="Name your project"
+        placeholderTextColor="gray"
+        value={title}
+        onChangeText={setTitle}
+      />
+        <Button title="save project" onPress={addProject}/>
+
+        <ScrollView>
+            {projects.map((project) => ( 
+            <Text key={project.id}>
+                {project.title}
+            </Text> ))}
+        </ScrollView>
+
     </View>
   );
 }
