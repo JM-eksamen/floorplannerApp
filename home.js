@@ -1,5 +1,12 @@
 import { useState, useEffect } from "react";
-import { View, ScrollView, Text, TextInput, Pressable, Button } from "react-native";
+import {
+  View,
+  ScrollView,
+  Text,
+  TextInput,
+  Pressable,
+  Button,
+} from "react-native";
 import {
   collection,
   addDoc,
@@ -61,32 +68,33 @@ export default function Home({ navigation }) {
   }, [user, navigation]);
 
   async function addProject() {
-    if (!title.trim()) return
+    if (!title.trim()) return;
 
-    await addDoc(collection(db, 'projects'), {
-        title: title,
-        ownerId: user.uid,
+    await addDoc(collection(db, "projects"), {
+      title: title,
+      ownerId: user.uid,
     });
-    setTitle('');
+    setTitle("");
   }
 
   return (
     <View>
-        <TextInput
+      <TextInput
         placeholder="Name your project"
         placeholderTextColor="gray"
         value={title}
         onChangeText={setTitle}
       />
-        <Button title="save project" onPress={addProject}/>
+      <Button title="save project" onPress={addProject} />
 
-        <ScrollView>
-            {projects.map((project) => ( 
-            <Text key={project.id}>
-                {project.title}
-            </Text> ))}
-        </ScrollView>
-
+      <ScrollView>
+        {projects.map((project) => (
+          <Pressable key={project.id}>
+            onPress={() => navigation.navigate("Project", { project })}
+            <Text>{project.title}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
     </View>
   );
 }
