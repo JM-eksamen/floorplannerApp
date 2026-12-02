@@ -19,6 +19,10 @@ const button = { backgroundColor: "#e2e8f0", padding: 8, marginBottom: 8 };
 const heading = { fontSize: 18, fontWeight: "bold", marginBottom: 8 };
 const red = { color: "#b91c1c", marginBottom: 8 };
 
+export async function logout() {
+  await signOut(auth);
+}
+
 export default function Auth() {
   const [user, setUser] = useState(null);
   const [email, setEmail] = useState("");
@@ -65,10 +69,6 @@ export default function Auth() {
         setError(e.message);
       }
     }
-  }
-
-  async function logout() {
-    await signOut(auth);
   }
 
   return (
