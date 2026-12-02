@@ -3,61 +3,61 @@ import { View, Text, TextInput, Pressable } from 'react-native'
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'firebase/auth'
 import { auth } from './firebase';
 
-const felt = { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 6, padding: 8, marginBottom: 8 }
-const knap = { backgroundColor: '#e2e8f0', padding: 8, marginBottom: 8 }
-const overskrift = { fontSize: 18, fontWeight: 'bold', marginBottom: 8 }
-const roed = { color: '#b91c1c', marginBottom: 8 }
+const field = { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 6, padding: 8, marginBottom: 8 }
+const button = { backgroundColor: '#e2e8f0', padding: 8, marginBottom: 8 }
+const heading = { fontSize: 18, fontWeight: 'bold', marginBottom: 8 }
+const red = { color: '#b91c1c', marginBottom: 8 }
 
 export default function Auth() {
-  const [bruger, setBruger] = useState(null)
+  const [user, setUser] = useState(null)
   const [email, setEmail] = useState('')
-  const [kode, setKode] = useState('')
-  const [fejl, setFejl] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
 
-  useEffect(() => onAuthStateChanged(auth, setBruger), [])
+  useEffect(() => onAuthStateChanged(auth, setUser), [])
 
-  async function logInd() {
-    setFejl('')
+  async function login() {
+    setError('')
     try {
-      await signInWithEmailAndPassword(auth, email, kode)
+      await signInWithEmailAndPassword(auth, email, password)
     } catch (e) {
-      setFejl('Forkert e-mail eller adgangskode')
+      setError('Wrong e-mail or password')
     }
   }
 
-  async function opretKonto() {
+  async function signUp() {
    
     // vis beskeden, når e-mailen allerede har en konto
     try {
-      await createUserWithEmailAndPassword(auth, email, kode)
+      await createUserWithEmailAndPassword(auth, email, password)
     } catch (e) {
-        if (e.code === 'auth/email-already-in-use') setFejl('Den e-mail har allerede en konto');
+        if (e.code === 'auth/email-already-in-use') setError('This e-mail is already in use');
     }
   }
 
-  async function logUd() {
+  async function logout() {
     await signOut(auth)
   }
 
   return (
     <View testID="root">
-      <Text testID="hvem" style={overskrift}>{bruger ? 'Logget ind som ' + bruger.email : 'Ikke logget ind'}</Text>
-      <Text testID="fejl" style={roed}>{fejl}</Text>
-      {bruger ? (
+      <Text testID="who" style={heading}>{user ? 'Logged in as ' + user.email : 'Not logged in'}</Text>
+      <Text testID="error" style={red}>{error}</Text>
+      {user ? (
         <View>
-          <Pressable role="button" style={knap} testID="logud" onPress={logUd}>
-            <Text>Log ud</Text>
+          <Pressable role="button" style={button} testID="logout" onPress={logout}>
+            <Text>Log out</Text>
           </Pressable>
         </View>
       ) : (
         <View>
-          <TextInput testID="emailfelt" placeholder="E-mail" style={felt} value={email} onChangeText={setEmail} autoCapitalize="none" />
-          <TextInput testID="kodefelt" placeholder="Adgangskode" style={felt} value={kode} onChangeText={setKode} secureTextEntry />
-          <Pressable role="button" style={knap} testID="logind" onPress={logInd}>
-            <Text>Log ind</Text>
+          <TextInput testID="emailfeild" placeholder="E-mail" style={field} value={email} onChangeText={setEmail} autoCapitalize="none" />
+          <TextInput testID="passwordfield" placeholder="Password" style={field} value={password} onChangeText={setPassword} secureTextEntry />
+          <Pressable role="button" style={button} testID="login" onPress={login}>
+            <Text>Log in</Text>
           </Pressable>
-          <Pressable role="button" style={knap} testID="opret" onPress={opretKonto}>
-            <Text>Opret konto</Text>
+          <Pressable role="button" style={button} testID="signup" onPress={signUp}>
+            <Text>Sign up</Text>
           </Pressable>
         </View>
       )}

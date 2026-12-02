@@ -2,6 +2,6 @@ import { View, Text} from 'react-native';
 
 export default function Home() {
     return (<View>
-        <Text>Projekter</Text>
+        <Text>Projects</Text>
     </View>)
 }
