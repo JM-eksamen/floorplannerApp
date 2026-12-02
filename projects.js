@@ -1,10 +1,11 @@
 import { View, Text } from "react-native";
 
-export default function Project() {
+export default function Project({ route }) {
+    const { project } = route.params;
 
     return (
         <View>
-            <Text>I am inside Project weee</Text>
+            <Text>{project.title}</Text>
         </View>
     )
 }
