@@ -15,22 +15,24 @@ import Svg, { Rect } from "react-native-svg";
 export default function Room({ route }) {
   const { room } = route.params;
 
-  const [title, setTitle] = useState("");
-  const [width, setWidth] = useState("");
-  const [height, setHeight] = useState("");
-
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const scale = 0.5;
 
+  const roomWidth = room.width * scale;
+  const roomHeight = room.height * scale;
+
+  const x = (screenWidth - roomWidth) / 2;
+  const y = (screenHeight - roomHeight) / 2;
 
   return (
     <View>
         <Svg width={screenWidth} height={screenHeight}>
             <Rect
                 key={room.id}
-                width={room.width}
-                height={room.height}
-                x={room.x}
-                y={room.y}
+                width={roomWidth}
+                height={roomHeight}
+                x={x}
+                y={y}
                 fill="lightgray"
                 stroke="black"
                 strokeWidth={2}
