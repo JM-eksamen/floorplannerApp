@@ -115,6 +115,20 @@ export default function Project({ route, navigation }) {
     y: dragged ? dragged.y * scale + dragY.value : 0,
   }));
 
+  const tapRoom = Gesture.Tap()
+  .runOnJS(true)
+  .onEnd((e, success) => {
+    if (!success) return;
+
+    const room = findRoomAt(e.x, e.y);
+
+    if (room) {
+      navigation.navigate("Room", { room });
+    }
+  });
+
+const roomGesture = Gesture.Race(panRoom, tapRoom);
+
   return (
     <View>
       <Text>{project.title}</Text>
@@ -141,7 +155,7 @@ export default function Project({ route, navigation }) {
       />
       <Button title="save room" onPress={addRoom} />
 
-      <GestureDetector gesture={panRoom}>
+      <GestureDetector gesture={roomGesture}>
         <Animated.View>
           <Svg width={screenWidth} height={screenHeight}>
             {rooms      // Draws every room except the one being dragged, as grey rectangles:
@@ -156,8 +170,6 @@ export default function Project({ route, navigation }) {
                 fill="lightgray"
                 stroke="black"
                 strokeWidth={2}
-                onPress={() => navigation.navigate("Room", { room })
-                }
                 ></Rect>
             ))}
 
