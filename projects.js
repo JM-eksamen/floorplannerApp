@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   View,
   Text,
@@ -6,48 +6,30 @@ import {
   Button,
   useWindowDimensions,
 } from "react-native";
-import { collection, addDoc, onSnapshot } from "firebase/firestore";
+import { collection, addDoc, onSnapshot, updateDoc, doc } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { useSharedValue, useAnimatedStyle } from "react-native-reanimated";
+import Animated, {
+  useSharedValue,
+  useAnimatedProps,
+} from "react-native-reanimated";
 import { db } from "./firebase.js";
 import Svg, { Rect } from "react-native-svg";
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 export default function Project({ route }) {
   const { project } = route.params;
 
-  const [title, setTitle] = useState("");
-  const [width, setWidth] = useState("");
-  const [height, setHeight] = useState("");
-  const [x, setX] = useState("0");
-  const [y, setY] = useState("0");
-  const [rooms, setRooms] = useState([]);
+    const [title, setTitle] = useState("");
+    const [width, setWidth] = useState("");
+    const [height, setHeight] = useState("");
+    const [rooms, setRooms] = useState([]);
 
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-  const scale = 0.5;
+    // Asks the phone how big the screen is, and renames width to screenWidth so it doesn't crash into the width text field above.
+    const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+    const scale = 0.5;
 
-  const roomsRef = collection(db, "projects", project.id, "rooms");
-
-  const translateX = useSharedValue(0);
-  const translateY = useSharedValue(0);
-  const savedX = useSharedValue(0);
-  const savedY = useSharedValue(0);
-
-  const panGesture = Gesture.Pan()
-    .onUpdate((e) => {
-      translateX.value = savedX.value + e.translationX;
-      translateY.value = savedY.value + e.translationY;
-    })
-    .onEnd(() => {
-      // Gemmer den nye position, så næste træk starter derfra
-      savedX.value = translateX.value;
-      savedY.value = translateY.value;
-    });
-const animatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: translateX.value },
-      { translateY: translateY.value },
-    ],
-  }));
+    const roomsRef = collection(db, "projects", project.id, "rooms");
 
   useEffect(() => {
     const unsubscribe = onSnapshot(roomsRef, (snap) => {
@@ -59,7 +41,7 @@ const animatedStyle = useAnimatedStyle(() => ({
   async function addRoom() {
     const x = Math.max(0, ...rooms.map((r) => r.x + r.width));
 
-    await addDoc(collection(db, "projects", project.id, "rooms"), {
+    await addDoc(roomsRef, {
       title: title,
       width: Number(width),
       height: Number(height),
@@ -70,6 +52,68 @@ const animatedStyle = useAnimatedStyle(() => ({
     setWidth("");
     setHeight("");
   }
+
+  // Which room is being dragged right now
+  const [dragged, setDragged] = useState(null);
+
+  // How far your finger has moved, in pixels
+  const dragyX = useSharedValue(0);
+  const dragY = useSharedValue(0);
+
+  // The same room as dragged, but stored in a ref. Why both? setDragged doesn't update right away; 
+  // it waits for the next redraw. The ref is updated instantly, 
+  // so when you let go a split second later, onEnd can trust it.
+  const draggedRef = useRef(null);
+
+  // px, py is where your finger is, in pixels.
+  // For each room it asks: "Is the finger between the left and right edge, AND between the top and bottom edge?"
+  function findRoomAt(px, py) {
+    return rooms.find((room) => 
+    px >= room.x * scale && px <= (room.x + room.width) * scale &&
+    py >= room.y * scale && py <= (room.y + room.height) * scale
+    ); 
+  }
+
+  // dx, dy is how far you dragged, in pixels
+  // New position = old position + how far you dragged.
+  // Math.round removes decimals, so you get 412 instead of 411.76.
+  async function saveMove(room, dx, dy) {
+    await updateDoc(doc(roomsRef, room.id), {
+        x: Math.round(room.x + dx / scale),
+        y: Math.round(room.y + dy / scale),
+    });
+  }
+
+  // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
+  const panRoom = Gesture.Pan()
+  .runOnJS(true)
+  .onBegin((e) => {
+    dragyX.value = 0;
+    dragY.value = 0;
+
+    const room = findRoomAt(e.x, e.y) ?? null;
+    draggedRef.current = room;
+    setDragged(room);
+  })
+  .onUpdate((e) => {
+    dragyX.value = e.translationX;
+    dragY.value = e.translationY;
+  })
+  .onEnd((e) => {
+    const room = draggedRef.current;
+    if (room) saveMove(room, e.translationX, e.translationY);
+  })
+  .onFinalize(() => {
+    draggedRef.current = null;
+    setDragged(null);
+  });
+
+  // Where the room was (dragged.x * scale) + how far the finger has moved (dragyX.value).
+  // dragged ? ... : 0 means "if we're dragging a room, do the sum, otherwise just 0".
+  const draggedProps = useAnimatedProps(() =>({
+    x: dragged ? dragged.x * scale + dragyX.value : 0,
+    y: dragged ? dragged.y * scale + dragY.value : 0,
+  }));
 
   return (
     <View>
@@ -97,10 +141,12 @@ const animatedStyle = useAnimatedStyle(() => ({
       />
       <Button title="save room" onPress={addRoom} />
 
-      <GestureDetector gesture={panGesture}>
-        <Animated.View style={animatedStyle}>
+      <GestureDetector gesture={panRoom}>
+        <Animated.View>
           <Svg width={screenWidth} height={screenHeight}>
-            {rooms.map((room) => (
+            {rooms      // Draws every room except the one being dragged, as grey rectangles:
+            .filter((room) => room.id !== dragged?.id)
+            .map((room) => (
               <Rect
                 key={room.id}
                 width={room.width * scale}
@@ -110,8 +156,19 @@ const animatedStyle = useAnimatedStyle(() => ({
                 fill="lightgray"
                 stroke="black"
                 strokeWidth={2}
-              ></Rect>
+              />
             ))}
+
+            {dragged && (
+                <AnimatedRect 
+                width={dragged.width * scale}
+                height={dragged.height * scale}
+                fill="#9ecbff"      // Only if a room is being dragged (dragged && ...), draw it as a light blue rectangle. 
+                stroke="black"
+                strokeWidth={2}
+                animatedProps={draggedProps}
+                />
+            )}
           </Svg>
         </Animated.View>
       </GestureDetector>
