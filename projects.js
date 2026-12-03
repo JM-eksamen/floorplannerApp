@@ -7,6 +7,8 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { collection, addDoc, onSnapshot } from "firebase/firestore";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated from "react-native-reanimated";
 import { db } from "./firebase.js";
 import Svg, { Rect } from "react-native-svg";
 
@@ -20,7 +22,7 @@ export default function Project({ route }) {
   const [y, setY] = useState("0");
   const [rooms, setRooms] = useState([]);
 
-  const {width: screenWidth, height: screenHeight} = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const scale = 0.5;
 
   const roomsRef = collection(db, "projects", project.id, "rooms");
@@ -33,7 +35,7 @@ export default function Project({ route }) {
   }, []);
 
   async function addRoom() {
-    const x = Math.max(0, ...rooms.map(r => r.x + r.width));
+    const x = Math.max(0, ...rooms.map((r) => r.x + r.width));
 
     await addDoc(collection(db, "projects", project.id, "rooms"), {
       title: title,
@@ -73,33 +75,24 @@ export default function Project({ route }) {
       />
       <Button title="save room" onPress={addRoom} />
 
-      {/* <Svg width={screenWidth} height={screenHeight}>
-        <Rect
-        width={200}
-        height={200}
-        y={0}
-        x={100}
-        fill="lightgray"
-        stroke="black"
-        strokeWidth={2}>
-
-        </Rect>
-      </Svg> */}
-
-      <Svg width={screenWidth} height={screenHeight}>
-        {rooms.map((room) => (
-          <Rect
-            key={room.id}
-            width={room.width * scale}
-            height={room.height * scale}
-            x={room.x * scale}
-            y={room.y * scale}
-            fill="lightgray"
-            stroke="black"
-            strokeWidth={2}
-          ></Rect>
-        ))}
-      </Svg>
+      <GestureDetector gesture={panGesture}>
+        <Animated.View>
+          <Svg width={screenWidth} height={screenHeight}>
+            {rooms.map((room) => (
+              <Rect
+                key={room.id}
+                width={room.width * scale}
+                height={room.height * scale}
+                x={room.x * scale}
+                y={room.y * scale}
+                fill="lightgray"
+                stroke="black"
+                strokeWidth={2}
+              ></Rect>
+            ))}
+          </Svg>
+        </Animated.View>
+      </GestureDetector>
     </View>
   );
 }
