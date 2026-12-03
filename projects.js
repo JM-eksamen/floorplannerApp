@@ -78,10 +78,13 @@ export default function Project({ route, navigation }) {
   // New position = old position + how far you dragged.
   // Math.round removes decimals, so you get 412 instead of 411.76.
   async function saveMove(room, dx, dy) {
-    await updateDoc(doc(roomsRef, room.id), {
-        x: Math.round(room.x + dx / scale),
-        y: Math.round(room.y + dy / scale),
-    });
+        const newX = Math.round(room.x + dx / scale);
+        const newY = Math.round(room.y + dy / scale);
+
+        setRooms((prev) => prev.map((r) => (r.id === room.id ? {...r, x: newX, y: newY } : r ))
+    );
+
+    await updateDoc(doc(roomsRef, room.id), {x: newX, y: newY});
   }
 
   // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
