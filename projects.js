@@ -4,6 +4,7 @@ import {
   Text,
   TextInput,
   Button,
+  Pressable,
   useWindowDimensions,
 } from "react-native";
 import { collection, addDoc, onSnapshot } from "firebase/firestore";
@@ -101,7 +102,8 @@ const animatedStyle = useAnimatedStyle(() => ({
         <Animated.View style={animatedStyle}>
           <Svg width={screenWidth} height={screenHeight}>
             {rooms.map((room) => (
-              <Rect
+            <Pressable key={room.id} onPress={() => navigation.navigate("Room", { room })}>
+                <Rect
                 key={room.id}
                 width={room.width * scale}
                 height={room.height * scale}
@@ -110,7 +112,8 @@ const animatedStyle = useAnimatedStyle(() => ({
                 fill="lightgray"
                 stroke="black"
                 strokeWidth={2}
-              ></Rect>
+                ></Rect>
+            </Pressable>
             ))}
           </Svg>
         </Animated.View>
