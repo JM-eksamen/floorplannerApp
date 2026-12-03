@@ -8,7 +8,7 @@ import {
 } from "react-native";
 import { collection, addDoc, onSnapshot } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated from "react-native-reanimated";
+import Animated, { useSharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { db } from "./firebase.js";
 import Svg, { Rect } from "react-native-svg";
 
@@ -26,6 +26,28 @@ export default function Project({ route }) {
   const scale = 0.5;
 
   const roomsRef = collection(db, "projects", project.id, "rooms");
+
+  const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
+  const savedX = useSharedValue(0);
+  const savedY = useSharedValue(0);
+
+  const panGesture = Gesture.Pan()
+    .onUpdate((e) => {
+      translateX.value = savedX.value + e.translationX;
+      translateY.value = savedY.value + e.translationY;
+    })
+    .onEnd(() => {
+      // Gemmer den nye position, så næste træk starter derfra
+      savedX.value = translateX.value;
+      savedY.value = translateY.value;
+    });
+const animatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateX: translateX.value },
+      { translateY: translateY.value },
+    ],
+  }));
 
   useEffect(() => {
     const unsubscribe = onSnapshot(roomsRef, (snap) => {
@@ -76,7 +98,7 @@ export default function Project({ route }) {
       <Button title="save room" onPress={addRoom} />
 
       <GestureDetector gesture={panGesture}>
-        <Animated.View>
+        <Animated.View style={animatedStyle}>
           <Svg width={screenWidth} height={screenHeight}>
             {rooms.map((room) => (
               <Rect
