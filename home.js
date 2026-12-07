@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, cloneElement } from "react";
 import {
   View,
   ScrollView,
@@ -12,6 +12,7 @@ import {
   addDoc,
   deleteDoc,
   doc,
+  getDocs,
   onSnapshot,
   query,
   where,
@@ -77,6 +78,22 @@ export default function Home({ navigation }) {
     setTitle("");
   }
 
+  async function deleteProject(projectId) {
+    const roomsRef = collection(db, "projects", projectId, "rooms");
+    const rooms = await getDocs(roomsRef);
+
+    for (const room of rooms.docs) {
+      const furnitureRef = collection(db, "projects", projectId, "rooms", room.id, "furniture");
+      const furniture = await getDocs(furnitureRef);
+
+      for (const f of furniture.docs) {
+        await deleteDoc(f.ref);
+      }
+      await deleteDoc(room.ref);
+    }
+    await deleteDoc(doc(db, "projects", projectId));
+  }
+
   return (
     <View>
       <TextInput
@@ -92,6 +109,7 @@ export default function Home({ navigation }) {
           <Pressable key={project.id}
             onPress={() => navigation.navigate("Project", { project })}>
             <Text>{project.title}</Text>
+            <Button title="Delete" onPress={() => deleteProject(project.id)} />
           </Pressable>
         ))}
       </ScrollView>
