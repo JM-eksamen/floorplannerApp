@@ -4,10 +4,17 @@ import { collection, addDoc, onSnapshot } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
 import { db } from "./firebase.js";
-import Svg, { Rect } from "react-native-svg";
+import Svg, { Rect, Text as SvgText } from "react-native-svg";
+
+const presets = [
+  { name: "Bed", width: 160, height: 200 },
+  { name: "Sofa", width: 200, height: 90},
+  { name: "Table", width: 120, height: 80},
+  { name: "Chair", width: 80, height: 80},
+];
 
 export default function Room({ route }) {
-  const { room } = route.params;
+  const { room, projectId } = route.params;
 
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const scale = 0.5;
@@ -17,6 +24,29 @@ export default function Room({ route }) {
 
   const x = (screenWidth - roomWidth) / 2;
   const y = (screenHeight - roomHeight) / 2;
+
+  // furniture
+
+  const [furniture, setFurniture] = useState([]);
+
+  const furnitureRef = collection(db, "projects", projectId, "rooms", room.id, "furniture");
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(furnitureRef, (snap) => {
+      setFurniture(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    });
+    return unsubscribe;
+  }, []);
+
+  async function addFurniture(preset) {
+    await addDoc(furnitureRef, {
+      name: preset.name,
+      width: preset.width,
+      height: preset.height,
+      x: 0,
+      y: 0,
+    });
+  }
 
   // Zoom
 
@@ -51,9 +81,41 @@ export default function Room({ route }) {
               stroke="black"
               strokeWidth={2}
             ></Rect>
+            {furniture.map((f) => (
+              <Rect
+                key={f.id}
+                width={f.width * scale}
+                height={f.height * scale}
+                x={x + f.x * scale}
+                y={y + f.y * scale}
+                fill="burlywood"
+                stroke="black"
+                strokeWidth={1}
+              />
+            ))}
+            {furniture.map((f) => (
+              <SvgText
+                key={"label-" + f.id}
+                x={x + (f.x + f.width / 2) * scale}
+                y={y + (f.y + f.height / 2) * scale}
+                fontSize={10}
+                textAnchor="middle"
+              >
+                {f.name}
+              </SvgText>
+            ))}
           </Svg>
         </Animated.View>
       </GestureDetector>
+      <View style={{
+        position: "absolute",
+        top: 10,
+
+      }}>
+        {presets.map((p) => (
+          <Button key={p.name} title={p.name} onPress={() => addFurniture(p)} />
+        ))}
+      </View>
     </View>
   );
 }

@@ -119,7 +119,7 @@ export default function Project({ route, navigation }) {
       const room = findRoomAt(e.x, e.y);
 
       if (room) {
-        navigation.navigate("Room", { room });
+        navigation.navigate("Room", { room, projectId: project.id });
       }
     });
 
