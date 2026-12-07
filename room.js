@@ -4,9 +4,14 @@ import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc } from "fireb
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
-import Svg, { Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Rect, G, Line, Path, Text as SvgText } from "react-native-svg";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+// Doors
+function isDoor(furniture) {
+  return furniture.name.startsWith("Door");
+}
 
 export default function Room({ route }) {
   const { room, projectId } = route.params;
@@ -53,93 +58,93 @@ export default function Room({ route }) {
   }
 
   async function deleteFurniture(furniture) {
-      await deleteDoc(doc(furnitureRef, furniture.id));
-    }
-  
-    const longPressFurniture = Gesture.LongPress()
-      .runOnJS(true)
-      .onStart((e) => {
-        const furniture = findFurnitureAt(e.x, e.y);
-        if (!furniture) return;
-  
-        Alert.alert("Delete " + furniture.name + "?", "", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Delete", style: "destructive", onPress: () => deleteFurniture(furniture) },
-        ]);
-      });
+    await deleteDoc(doc(furnitureRef, furniture.id));
+  }
+
+  const longPressFurniture = Gesture.LongPress()
+    .runOnJS(true)
+    .onStart((e) => {
+      const furniture = findFurnitureAt(e.x, e.y);
+      if (!furniture) return;
+
+      Alert.alert("Delete " + furniture.name + "?", "", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => deleteFurniture(furniture) },
+      ]);
+    });
 
   // Drag
 
-    // Which room is being dragged right now
-    const [dragged, setDragged] = useState(null);
-  
-    // How far your finger has moved, in pixels
-    const dragyX = useSharedValue(0);
-    const dragY = useSharedValue(0);
-  
-    // The same room as dragged, but stored in a ref. Why both? setDragged doesn't update right away;
-    // it waits for the next redraw. The ref is updated instantly,
-    // so when you let go a split second later, onEnd can trust it.
-    const draggedRef = useRef(null);
+  // Which room is being dragged right now
+  const [dragged, setDragged] = useState(null);
 
-    const startTouch = useRef({ x: 0, y: 0});
-  
-    // px, py is where your finger is, in pixels.
-    // For each room it asks: "Is the finger between the left and right edge, AND between the top and bottom edge?"
-    function findFurnitureAt(px, py) {
-      return furniture.find(
-        (f) =>
-          px >= x + f.x * scale &&
-          px <= x + (f.x + f.width) * scale &&
-          py >= y + f.y * scale &&
-          py <= y + (f.y + f.height) * scale,
-      );
-    }
-  
-    // dx, dy is how far you dragged, in pixels
-    // New position = old position + how far you dragged.
-    // Math.round removes decimals, so you get 412 instead of 411.76.
-    async function saveMove(f, dx, dy) {
-      const newX = Math.round(f.x + dx / scale);
-      const newY = Math.round(f.y + dy / scale);
-  
-      setFurniture((prev) => prev.map((item) => (item.id === f.id ? { ...item, x: newX, y: newY } : item)));
-  
-      await updateDoc(doc(furnitureRef, f.id), { x: newX, y: newY });
-    }
-  
-    // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
-    const panFurniture = Gesture.Pan()
-      .runOnJS(true)
-      .maxPointers(1)
-      .onBegin((e) => {
-        dragyX.value = 0;
-        dragY.value = 0;
-        startTouch.current = {x: e.x, y: e.y};
+  // How far your finger has moved, in pixels
+  const dragyX = useSharedValue(0);
+  const dragY = useSharedValue(0);
 
-        const furniture = findFurnitureAt(e.x, e.y) ?? null;
-        draggedRef.current = furniture;
-        setDragged(furniture);
-      })
-      .onUpdate((e) => {
-        dragyX.value = e.x - startTouch.current.x;
-        dragY.value = e.y - startTouch.current.y;
-      })
-      .onEnd((e) => {
-        const furniture = draggedRef.current;
-        if (furniture) saveMove(furniture, e.x - startTouch.current.x, e.y - startTouch.current.y);
-      })
-      .onFinalize(() => {
-        draggedRef.current = null;
-        setDragged(null);
-      });
-  
-    // Where the room was (dragged.x * scale) + how far the finger has moved (dragyX.value).
-    // dragged ? ... : 0 means "if we're dragging a room, do the sum, otherwise just 0".
-    const draggedProps = useAnimatedProps(() => ({
-      x: dragged ? x + dragged.x * scale + dragyX.value : 0,
-      y: dragged ? y + dragged.y * scale + dragY.value : 0,
-    }));
+  // The same room as dragged, but stored in a ref. Why both? setDragged doesn't update right away;
+  // it waits for the next redraw. The ref is updated instantly,
+  // so when you let go a split second later, onEnd can trust it.
+  const draggedRef = useRef(null);
+
+  const startTouch = useRef({ x: 0, y: 0 });
+
+  // px, py is where your finger is, in pixels.
+  // For each room it asks: "Is the finger between the left and right edge, AND between the top and bottom edge?"
+  function findFurnitureAt(px, py) {
+    return furniture.find(
+      (f) =>
+        px >= x + f.x * scale &&
+        px <= x + (f.x + f.width) * scale &&
+        py >= y + f.y * scale &&
+        py <= y + (f.y + f.height) * scale,
+    );
+  }
+
+  // dx, dy is how far you dragged, in pixels
+  // New position = old position + how far you dragged.
+  // Math.round removes decimals, so you get 412 instead of 411.76.
+  async function saveMove(f, dx, dy) {
+    const newX = Math.round(f.x + dx / scale);
+    const newY = Math.round(f.y + dy / scale);
+
+    setFurniture((prev) => prev.map((item) => (item.id === f.id ? { ...item, x: newX, y: newY } : item)));
+
+    await updateDoc(doc(furnitureRef, f.id), { x: newX, y: newY });
+  }
+
+  // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
+  const panFurniture = Gesture.Pan()
+    .runOnJS(true)
+    .maxPointers(1)
+    .onBegin((e) => {
+      dragyX.value = 0;
+      dragY.value = 0;
+      startTouch.current = { x: e.x, y: e.y };
+
+      const furniture = findFurnitureAt(e.x, e.y) ?? null;
+      draggedRef.current = furniture;
+      setDragged(furniture);
+    })
+    .onUpdate((e) => {
+      dragyX.value = e.x - startTouch.current.x;
+      dragY.value = e.y - startTouch.current.y;
+    })
+    .onEnd((e) => {
+      const furniture = draggedRef.current;
+      if (furniture) saveMove(furniture, e.x - startTouch.current.x, e.y - startTouch.current.y);
+    })
+    .onFinalize(() => {
+      draggedRef.current = null;
+      setDragged(null);
+    });
+
+  // Where the room was (dragged.x * scale) + how far the finger has moved (dragyX.value).
+  // dragged ? ... : 0 means "if we're dragging a room, do the sum, otherwise just 0".
+  const draggedProps = useAnimatedProps(() => ({
+    x: dragged ? x + dragged.x * scale + dragyX.value : 0,
+    y: dragged ? y + dragged.y * scale + dragY.value : 0,
+  }));
 
   // Zoom
 
@@ -162,6 +167,24 @@ export default function Room({ route }) {
   const gestures = Gesture.Simultaneous(pinch, Gesture.Race(panFurniture, longPressFurniture));
 
   const notDragged = furniture.filter((f) => f.id !== dragged?.id);
+  const doors = notDragged.filter((f) => isDoor(f));
+  const pieces = notDragged.filter((f) => !isDoor(f));
+
+  function drawDoor(furniture) {
+    const size = furniture.width * scale;
+    const left = x + furniture.x * scale;
+    const top = y + furniture.y * scale;
+
+    const swing = `M ${left} ${top + size} A ${size} ${size} 0 0 0 ${left + size} ${top}`;
+
+    return (
+      <G key={furniture.id}>
+        <Line x1={left} y1={top} x2={left + size} y2={top} stroke="lightgray" strokeWidth={4} />
+        <Line x1={left} y1={top} x2={left} y2={top + size} stroke="black" strokeWidth={2} />
+        <Path d={swing} stroke="black" strokeWidth={1} strokeDasharray="4,3" fill="none" />
+      </G>
+    );
+  }
 
   return (
     <View>
@@ -178,7 +201,7 @@ export default function Room({ route }) {
               stroke="black"
               strokeWidth={2}
             ></Rect>
-            {notDragged.map((f) => (
+            {pieces.map((f) => (
               <Rect
                 key={f.id}
                 width={f.width * scale}
@@ -190,7 +213,7 @@ export default function Room({ route }) {
                 strokeWidth={1}
               />
             ))}
-            {notDragged.map((f) => (
+            {pieces.map((f) => (
               <SvgText
                 key={"label-" + f.id}
                 x={x + (f.x + f.width / 2) * scale}
@@ -202,14 +225,16 @@ export default function Room({ route }) {
               </SvgText>
             ))}
 
+            {doors.map((f) => drawDoor(f))}
+
             {dragged && (
-              <AnimatedRect 
-              width={dragged.width * scale}
-              height={dragged.height * scale}
-              fill="#9ecbff"
-              stroke="black"
-              strokeWidth={1}
-              animatedProps={draggedProps}
+              <AnimatedRect
+                width={dragged.width * scale}
+                height={dragged.height * scale}
+                fill="#9ecbff"
+                stroke="black"
+                strokeWidth={1}
+                animatedProps={draggedProps}
               />
             )}
           </Svg>
