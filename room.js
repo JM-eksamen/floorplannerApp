@@ -260,7 +260,7 @@ export default function Room({ route }) {
             />
             <TextInput value={updatedHeight} onChangeText={setUpdatedHeight} keyboardType="numeric"
             />
-            <Button title="save changes" onPress={() => updateFurniture()}></Button>
+            <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
         </View>
         )
       }
