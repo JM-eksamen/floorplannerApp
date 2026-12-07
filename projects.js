@@ -54,10 +54,6 @@ export default function Project({ route, navigation }) {
     await deleteDoc(doc(roomsRef, room.id));
   }
 
-  async function updateRoom(room) {
-
-  }
-
   const longPressRoom = Gesture.LongPress()
     .runOnJS(true)
     .onStart((e) => {
