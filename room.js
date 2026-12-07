@@ -118,6 +118,7 @@ export default function Room({ route }) {
             width: Number(updatedWidth),
             height: Number(updatedHeight)
         });
+        setTapped(null);
     }
   
     // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
@@ -181,8 +182,8 @@ export default function Room({ route }) {
       if (furniture) {
         setTapped(furniture);
         setUpdatedName(furniture.name);
-        setUpdatedWidth(furniture.width);
-        setUpdatedHeight(furniture.height);
+        setUpdatedWidth(String(furniture.width));
+        setUpdatedHeight(String(furniture.height));
       }
     });
 
@@ -253,7 +254,7 @@ export default function Room({ route }) {
         ))}
       </View>
       {tapped && (
-        <View>
+        <View style={{ position: "absolute", top: 50, left: 20, right: 20, backgroundColor: "white", padding: 10 }}>
             <TextInput value={updatedName} onChangeText={setUpdatedName} />
             <TextInput value={updatedWidth} onChangeText={setUpdatedWidth} keyboardType="numeric"
             />
