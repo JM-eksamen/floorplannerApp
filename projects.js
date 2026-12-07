@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { View, Text, TextInput, Button, useWindowDimensions } from "react-native";
-import { collection, addDoc, onSnapshot, updateDoc, doc } from "firebase/firestore";
+import { View, Text, TextInput, Button, useWindowDimensions, Alert } from "react-native";
+import { collection, addDoc, onSnapshot, updateDoc, doc, deleteDoc, getDocs } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
@@ -43,6 +43,28 @@ export default function Project({ route, navigation }) {
     setWidth("");
     setHeight("");
   }
+
+  async function deleteRoom(room) {
+    const furnitureRef = collection(db, "projects", project.id, "rooms", room.id, "furniture");
+    const furniture = await getDocs(furnitureRef);
+
+    for (const f of furniture.docs) {
+      await deleteDoc(f.ref);
+    }
+    await deleteDoc(doc(roomsRef, room.id));
+  }
+
+  const longPressRoom = Gesture.LongPress()
+    .runOnJS(true)
+    .onStart((e) => {
+      const room = findRoomAt(e.x, e.y);
+      if (!room) return;
+
+      Alert.alert("Delete " + room.title + "?", "", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => deleteRoom(room) },
+      ]);
+    });
 
   // Which room is being dragged right now
   const [dragged, setDragged] = useState(null);
@@ -119,11 +141,11 @@ export default function Project({ route, navigation }) {
       const room = findRoomAt(e.x, e.y);
 
       if (room) {
-        navigation.navigate("Room", { room });
+        navigation.navigate("Room", { room, projectId: project.id });
       }
     });
 
-  const roomGesture = Gesture.Race(panRoom, tapRoom);
+  const roomGesture = Gesture.Race(panRoom, tapRoom, longPressRoom);
 
   return (
     <View>
