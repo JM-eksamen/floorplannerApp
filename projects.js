@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { View, Text, TextInput, Button, useWindowDimensions } from "react-native";
+import { View, Text, TextInput, Button, useWindowDimensions, Alert } from "react-native";
 import { collection, addDoc, onSnapshot, updateDoc, doc, deleteDoc, getDocs } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
 import Svg, { Rect } from "react-native-svg";
-import { Alert } from "react-native";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 

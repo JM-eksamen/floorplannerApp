@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { View, Text, TextInput, Button, useWindowDimensions } from "react-native";
-import { collection, addDoc, onSnapshot, doc, updateDoc } from "firebase/firestore";
+import { View, Text, TextInput, Button, useWindowDimensions, Alert } from "react-native";
+import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
@@ -51,6 +51,22 @@ export default function Room({ route }) {
       y: 0,
     });
   }
+
+  async function deleteFurniture(furniture) {
+      await deleteDoc(doc(furnitureRef, furniture.id));
+    }
+  
+    const longPressFurniture = Gesture.LongPress()
+      .runOnJS(true)
+      .onStart((e) => {
+        const furniture = findFurnitureAt(e.x, e.y);
+        if (!furniture) return;
+  
+        Alert.alert("Delete " + furniture.name + "?", "", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Delete", style: "destructive", onPress: () => deleteFurniture(furniture) },
+        ]);
+      });
 
   // Drag
 
@@ -143,7 +159,7 @@ export default function Room({ route }) {
     transform: [{ scale: zoom.value }],
   }));
 
-  const gestures = Gesture.Simultaneous(pinch, panFurniture);
+  const gestures = Gesture.Simultaneous(pinch, Gesture.Race(panFurniture, longPressFurniture));
 
   const notDragged = furniture.filter((f) => f.id !== dragged?.id);
 
