@@ -36,14 +36,6 @@ export default function Room({ route }) {
     transform: [{ scale: zoom.value }],
   }));
 
-  function zoomIn() {
-    zoom.value = withTiming(zoom.value * 1.5);
-  }
-
-  function zoomOut() {
-    zoom.value = withTiming(zoom.value / 1.5);
-  }
-
   return (
     <View>
       <GestureDetector gesture={pinch}>
@@ -62,9 +54,6 @@ export default function Room({ route }) {
           </Svg>
         </Animated.View>
       </GestureDetector>
-
-      <Button title="+" onPress={zoomIn}></Button>
-      <Button title="-" onPress={zoomOut}></Button>
     </View>
   );
 }
