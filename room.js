@@ -1,10 +1,12 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { View, Text, TextInput, Button, useWindowDimensions } from "react-native";
-import { collection, addDoc, onSnapshot } from "firebase/firestore";
+import { collection, addDoc, onSnapshot, doc, updateDoc } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-native-reanimated";
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
 import Svg, { Rect, Text as SvgText } from "react-native-svg";
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 export default function Room({ route }) {
   const { room, projectId } = route.params;
@@ -50,6 +52,79 @@ export default function Room({ route }) {
     });
   }
 
+  // Drag
+
+    // Which room is being dragged right now
+    const [dragged, setDragged] = useState(null);
+  
+    // How far your finger has moved, in pixels
+    const dragyX = useSharedValue(0);
+    const dragY = useSharedValue(0);
+  
+    // The same room as dragged, but stored in a ref. Why both? setDragged doesn't update right away;
+    // it waits for the next redraw. The ref is updated instantly,
+    // so when you let go a split second later, onEnd can trust it.
+    const draggedRef = useRef(null);
+
+    const startTouch = useRef({ x: 0, y: 0});
+  
+    // px, py is where your finger is, in pixels.
+    // For each room it asks: "Is the finger between the left and right edge, AND between the top and bottom edge?"
+    function findFurnitureAt(px, py) {
+      return furniture.find(
+        (f) =>
+          px >= x + f.x * scale &&
+          px <= x + (f.x + f.width) * scale &&
+          py >= y + f.y * scale &&
+          py <= y + (f.y + f.height) * scale,
+      );
+    }
+  
+    // dx, dy is how far you dragged, in pixels
+    // New position = old position + how far you dragged.
+    // Math.round removes decimals, so you get 412 instead of 411.76.
+    async function saveMove(f, dx, dy) {
+      const newX = Math.round(f.x + dx / scale);
+      const newY = Math.round(f.y + dy / scale);
+  
+      setFurniture((prev) => prev.map((item) => (item.id === f.id ? { ...item, x: newX, y: newY } : item)));
+  
+      await updateDoc(doc(furnitureRef, f.id), { x: newX, y: newY });
+    }
+  
+    // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
+    const panFurniture = Gesture.Pan()
+      .runOnJS(true)
+      .maxPointers(1)
+      .onBegin((e) => {
+        dragyX.value = 0;
+        dragY.value = 0;
+        startTouch.current = {x: e.x, y: e.y};
+
+        const furniture = findFurnitureAt(e.x, e.y) ?? null;
+        draggedRef.current = furniture;
+        setDragged(furniture);
+      })
+      .onUpdate((e) => {
+        dragyX.value = e.x - startTouch.current.x;
+        dragY.value = e.y - startTouch.current.y;
+      })
+      .onEnd((e) => {
+        const furniture = draggedRef.current;
+        if (furniture) saveMove(furniture, e.x - startTouch.current.x, e.y - startTouch.current.y);
+      })
+      .onFinalize(() => {
+        draggedRef.current = null;
+        setDragged(null);
+      });
+  
+    // Where the room was (dragged.x * scale) + how far the finger has moved (dragyX.value).
+    // dragged ? ... : 0 means "if we're dragging a room, do the sum, otherwise just 0".
+    const draggedProps = useAnimatedProps(() => ({
+      x: dragged ? x + dragged.x * scale + dragyX.value : 0,
+      y: dragged ? y + dragged.y * scale + dragY.value : 0,
+    }));
+
   // Zoom
 
   const zoom = useSharedValue(1);
@@ -68,9 +143,13 @@ export default function Room({ route }) {
     transform: [{ scale: zoom.value }],
   }));
 
+  const gestures = Gesture.Simultaneous(pinch, panFurniture);
+
+  const notDragged = furniture.filter((f) => f.id !== dragged?.id);
+
   return (
     <View>
-      <GestureDetector gesture={pinch}>
+      <GestureDetector gesture={gestures}>
         <Animated.View style={zoomStyle}>
           <Svg width={screenWidth} height={screenHeight}>
             <Rect
@@ -83,7 +162,7 @@ export default function Room({ route }) {
               stroke="black"
               strokeWidth={2}
             ></Rect>
-            {furniture.map((f) => (
+            {notDragged.map((f) => (
               <Rect
                 key={f.id}
                 width={f.width * scale}
@@ -95,7 +174,7 @@ export default function Room({ route }) {
                 strokeWidth={1}
               />
             ))}
-            {furniture.map((f) => (
+            {notDragged.map((f) => (
               <SvgText
                 key={"label-" + f.id}
                 x={x + (f.x + f.width / 2) * scale}
@@ -106,6 +185,17 @@ export default function Room({ route }) {
                 {f.name}
               </SvgText>
             ))}
+
+            {dragged && (
+              <AnimatedRect 
+              width={dragged.width * scale}
+              height={dragged.height * scale}
+              fill="#9ecbff"
+              stroke="black"
+              strokeWidth={1}
+              animatedProps={draggedProps}
+              />
+            )}
           </Svg>
         </Animated.View>
       </GestureDetector>
