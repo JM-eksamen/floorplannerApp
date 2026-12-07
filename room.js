@@ -6,13 +6,6 @@ import Animated, { useSharedValue, useAnimatedStyle, withTiming } from "react-na
 import { db } from "./firebase.js";
 import Svg, { Rect, Text as SvgText } from "react-native-svg";
 
-const presets = [
-  { name: "Bed", width: 160, height: 200 },
-  { name: "Sofa", width: 200, height: 90},
-  { name: "Table", width: 120, height: 80},
-  { name: "Chair", width: 80, height: 80},
-];
-
 export default function Room({ route }) {
   const { room, projectId } = route.params;
 
@@ -34,6 +27,15 @@ export default function Room({ route }) {
   useEffect(() => {
     const unsubscribe = onSnapshot(furnitureRef, (snap) => {
       setFurniture(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    });
+    return unsubscribe;
+  }, []);
+
+  const [presets, setPresets] = useState([]);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(collection(db, "furniturePresets"), (snap) => {
+      setPresets(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
     });
     return unsubscribe;
   }, []);
@@ -107,11 +109,12 @@ export default function Room({ route }) {
           </Svg>
         </Animated.View>
       </GestureDetector>
-      <View style={{
-        position: "absolute",
-        top: 10,
-
-      }}>
+      <View
+        style={{
+          position: "absolute",
+          top: 10,
+        }}
+      >
         {presets.map((p) => (
           <Button key={p.name} title={p.name} onPress={() => addFurniture(p)} />
         ))}
