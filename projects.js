@@ -54,6 +54,10 @@ export default function Project({ route, navigation }) {
     await deleteDoc(doc(roomsRef, room.id));
   }
 
+  async function updateRoom(room) {
+
+  }
+
   const longPressRoom = Gesture.LongPress()
     .runOnJS(true)
     .onStart((e) => {
@@ -63,6 +67,7 @@ export default function Project({ route, navigation }) {
       Alert.alert("Delete " + room.title + "?", "", [
         { text: "Cancel", style: "cancel" },
         { text: "Delete", style: "destructive", onPress: () => deleteRoom(room) },
+        { text: "Edit" }
       ]);
     });
 
