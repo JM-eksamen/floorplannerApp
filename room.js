@@ -1,0 +1,270 @@
+import { useState, useEffect, useRef } from "react";
+import { View, Text, TextInput, Button, useWindowDimensions, Alert } from "react-native";
+import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, useAnimatedProps } from "react-native-reanimated";
+import { db } from "./firebase.js";
+import Svg, { Rect, Text as SvgText } from "react-native-svg";
+
+const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+export default function Room({ route }) {
+  const { room, projectId } = route.params;
+
+  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const scale = 0.5;
+
+  const roomWidth = room.width * scale;
+  const roomHeight = room.height * scale;
+
+  const x = (screenWidth - roomWidth) / 2;
+  const y = (screenHeight - roomHeight) / 2;
+
+  // furniture
+
+  const [furniture, setFurniture] = useState([]);
+  const [updatedName, setUpdatedName] = useState("");
+  const [updatedWidth, setUpdatedWidth] = useState("");
+  const [updatedHeight, setUpdatedHeight] = useState("");
+
+  const furnitureRef = collection(db, "projects", projectId, "rooms", room.id, "furniture");
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(furnitureRef, (snap) => {
+      setFurniture(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    });
+    return unsubscribe;
+  }, []);
+
+  const [presets, setPresets] = useState([]);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(collection(db, "furniturePresets"), (snap) => {
+      setPresets(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+    });
+    return unsubscribe;
+  }, []);
+
+  async function addFurniture(preset) {
+    await addDoc(furnitureRef, {
+      name: preset.name,
+      width: preset.width,
+      height: preset.height,
+      x: 0,
+      y: 0,
+    });
+  }
+
+  async function deleteFurniture(furniture) {
+      await deleteDoc(doc(furnitureRef, furniture.id));
+    }
+  
+    const longPressFurniture = Gesture.LongPress()
+      .runOnJS(true)
+      .onStart((e) => {
+        const furniture = findFurnitureAt(e.x, e.y);
+        if (!furniture) return;
+  
+        Alert.alert("Delete " + furniture.name + "?", "", [
+          { text: "Cancel", style: "cancel" },
+          { text: "Delete", style: "destructive", onPress: () => deleteFurniture(furniture) },
+        ]);
+      });
+
+  // Drag
+
+    // Which room is being dragged right now
+    const [dragged, setDragged] = useState(null);
+    const [tapped, setTapped] = useState(null);
+  
+    // How far your finger has moved, in pixels
+    const dragyX = useSharedValue(0);
+    const dragY = useSharedValue(0);
+  
+    // The same room as dragged, but stored in a ref. Why both? setDragged doesn't update right away;
+    // it waits for the next redraw. The ref is updated instantly,
+    // so when you let go a split second later, onEnd can trust it.
+    const draggedRef = useRef(null);
+
+    const startTouch = useRef({ x: 0, y: 0});
+  
+    // px, py is where your finger is, in pixels.
+    // For each room it asks: "Is the finger between the left and right edge, AND between the top and bottom edge?"
+    function findFurnitureAt(px, py) {
+      return furniture.find(
+        (f) =>
+          px >= x + f.x * scale &&
+          px <= x + (f.x + f.width) * scale &&
+          py >= y + f.y * scale &&
+          py <= y + (f.y + f.height) * scale,
+      );
+    }
+  
+    // dx, dy is how far you dragged, in pixels
+    // New position = old position + how far you dragged.
+    // Math.round removes decimals, so you get 412 instead of 411.76.
+    async function saveMove(f, dx, dy) {
+      const newX = Math.round(f.x + dx / scale);
+      const newY = Math.round(f.y + dy / scale);
+  
+      setFurniture((prev) => prev.map((item) => (item.id === f.id ? { ...item, x: newX, y: newY } : item)));
+  
+      await updateDoc(doc(furnitureRef, f.id), { x: newX, y: newY });
+    }
+
+    async function updateFurniture(furnitureId) {
+        await updateDoc(doc(furnitureRef, furnitureId), {
+            name: updatedName.trim(),
+            width: Number(updatedWidth),
+            height: Number(updatedHeight)
+        });
+        setTapped(null);
+    }
+  
+    // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
+    const panFurniture = Gesture.Pan()
+      .runOnJS(true)
+      .maxPointers(1)
+      .onBegin((e) => {
+        dragyX.value = 0;
+        dragY.value = 0;
+        startTouch.current = {x: e.x, y: e.y};
+
+        const furniture = findFurnitureAt(e.x, e.y) ?? null;
+        draggedRef.current = furniture;
+        setDragged(furniture);
+      })
+      .onUpdate((e) => {
+        dragyX.value = e.x - startTouch.current.x;
+        dragY.value = e.y - startTouch.current.y;
+      })
+      .onEnd((e) => {
+        const furniture = draggedRef.current;
+        if (furniture) saveMove(furniture, e.x - startTouch.current.x, e.y - startTouch.current.y);
+      })
+      .onFinalize(() => {
+        draggedRef.current = null;
+        setDragged(null);
+      });
+  
+    // Where the room was (dragged.x * scale) + how far the finger has moved (dragyX.value).
+    // dragged ? ... : 0 means "if we're dragging a room, do the sum, otherwise just 0".
+    const draggedProps = useAnimatedProps(() => ({
+      x: dragged ? x + dragged.x * scale + dragyX.value : 0,
+      y: dragged ? y + dragged.y * scale + dragY.value : 0,
+    }));
+
+  // Zoom
+
+  const zoom = useSharedValue(1);
+
+  const startZoom = useSharedValue(1);
+
+  const pinch = Gesture.Pinch()
+    .onBegin(() => {
+      startZoom.value = zoom.value;
+    })
+    .onUpdate((event) => {
+      zoom.value = startZoom.value * event.scale;
+    });
+
+  const zoomStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: zoom.value }],
+  }));
+
+  const tapFurniture = Gesture.Tap()
+    .runOnJS(true)
+    .onEnd((e, success) => {
+      if (!success) return;
+
+      const furniture = findFurnitureAt(e.x, e.y);
+      
+      if (furniture) {
+        setTapped(furniture);
+        setUpdatedName(furniture.name);
+        setUpdatedWidth(String(furniture.width));
+        setUpdatedHeight(String(furniture.height));
+      }
+    });
+
+  const gestures = Gesture.Simultaneous(pinch, Gesture.Race(panFurniture, longPressFurniture, tapFurniture));
+
+  const notDragged = furniture.filter((f) => f.id !== dragged?.id);
+
+  return (
+    <View>
+      <GestureDetector gesture={gestures}>
+        <Animated.View style={zoomStyle}>
+          <Svg width={screenWidth} height={screenHeight}>
+            <Rect
+              key={room.id}
+              width={roomWidth}
+              height={roomHeight}
+              x={x}
+              y={y}
+              fill="lightgray"
+              stroke="black"
+              strokeWidth={2}
+            ></Rect>
+            {notDragged.map((f) => (
+              <Rect
+                key={f.id}
+                width={f.width * scale}
+                height={f.height * scale}
+                x={x + f.x * scale}
+                y={y + f.y * scale}
+                fill="burlywood"
+                stroke="black"
+                strokeWidth={1}
+              />
+            ))}
+            {notDragged.map((f) => (
+              <SvgText
+                key={"label-" + f.id}
+                x={x + (f.x + f.width / 2) * scale}
+                y={y + (f.y + f.height / 2) * scale}
+                fontSize={10}
+                textAnchor="middle"
+              >
+                {f.name}
+              </SvgText>
+            ))}
+
+            {dragged && (
+              <AnimatedRect 
+              width={dragged.width * scale}
+              height={dragged.height * scale}
+              fill="#9ecbff"
+              stroke="black"
+              strokeWidth={1}
+              animatedProps={draggedProps}
+              />
+            )}
+          </Svg>
+        </Animated.View>
+      </GestureDetector>
+      <View
+        style={{
+          position: "absolute",
+          top: 10,
+        }}
+      >
+        {presets.map((p) => (
+          <Button key={p.name} title={p.name} onPress={() => addFurniture(p)} />
+        ))}
+      </View>
+      {tapped && (
+        <View style={{ position: "absolute", top: 50, left: 20, right: 20, backgroundColor: "white", padding: 10 }}>
+            <TextInput value={updatedName} onChangeText={setUpdatedName} />
+            <TextInput value={updatedWidth} onChangeText={setUpdatedWidth} keyboardType="numeric"
+            />
+            <TextInput value={updatedHeight} onChangeText={setUpdatedHeight} keyboardType="numeric"
+            />
+            <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
+            <Button title="cancel" onPress={() => setTapped(null)}></Button>
+        </View>
+        )
+      }
+    </View>
+  );
+}
