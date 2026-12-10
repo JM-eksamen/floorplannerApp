@@ -1,4 +1,4 @@
-import { useState, useEffect, cloneElement } from "react";
+import { useState, useEffect } from "react";
 import {
   View,
   ScrollView,
@@ -6,10 +6,12 @@ import {
   TextInput,
   Pressable,
   Button,
+  Modal,
 } from "react-native";
 import {
   collection,
   addDoc,
+  updateDoc,
   deleteDoc,
   doc,
   getDocs,
@@ -25,6 +27,9 @@ export default function Home({ navigation }) {
   const [user, setUser] = useState(null);
   const [projects, setProjects] = useState([]);
   const [title, setTitle] = useState("");
+  const [updatedTitle, setUpdatedtitle] = useState("");
+  const [modalVisible, setModalVisible] = useState(false);
+  const [selectedProject, setSelectedProject] = useState(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
@@ -78,6 +83,18 @@ export default function Home({ navigation }) {
     setTitle("");
   }
 
+  async function updateTitle(projectId) {
+  if (!updatedTitle.trim()) return;
+
+  await updateDoc(doc(db, "projects", projectId), {
+    title: updatedTitle.trim(),
+  });
+
+  setUpdatedtitle("");
+  setModalVisible(false);
+  setSelectedProject(null);
+}
+
   async function deleteProject(projectId) {
     const roomsRef = collection(db, "projects", projectId, "rooms");
     const rooms = await getDocs(roomsRef);
@@ -95,12 +112,25 @@ export default function Home({ navigation }) {
   }
 
   return (
-    <View>
+    <View
+    style={{
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingTop: 50,
+  }}>
       <TextInput
         placeholder="Name your project"
         placeholderTextColor="gray"
         value={title}
         onChangeText={setTitle}
+        style={{
+          borderWidth: 1,
+          borderColor: "gray",
+          padding: 10,
+          marginBottom: 15,
+          borderRadius: 5,
+        }}
       />
       <Button title="save project" onPress={addProject} />
 
@@ -110,9 +140,55 @@ export default function Home({ navigation }) {
             onPress={() => navigation.navigate("Project", { project })}>
             <Text>{project.title}</Text>
             <Button title="Delete" onPress={() => deleteProject(project.id)} />
+            <Button title="Rename Project" onPress={() => {
+                setSelectedProject(project);
+                setUpdatedtitle(project.title);
+                setModalVisible(true);
+                }}
+            />
           </Pressable>
         ))}
       </ScrollView>
+      <Modal
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+        animationType="slide"
+>
+  <View
+  style={{
+    flex: 1,
+    justifyContent: "top",
+    alignItems: "top",
+    paddingTop: 50,
+  }}>
+    <TextInput
+      placeholder="New project name"
+      value={updatedTitle}
+      onChangeText={setUpdatedtitle}
+      style={{
+          borderWidth: 1,
+          borderColor: "gray",
+          padding: 10,
+          marginBottom: 15,
+          borderRadius: 5,
+        }}
+    />
+
+    <Button
+      title="Save"
+      onPress={() => updateTitle(selectedProject.id)}
+    />
+
+    <Button
+      title="Cancel"
+      onPress={() => {
+        setModalVisible(false);
+        setSelectedProject(null);
+        setUpdatedtitle("");
+      }}
+    />
+  </View>
+</Modal>
     </View>
   );
 }
