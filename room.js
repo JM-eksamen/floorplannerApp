@@ -4,9 +4,14 @@ import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc } from "fireb
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
-import Svg, { Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Rect, G, Line, Path, Text as SvgText } from "react-native-svg";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
+
+// Doors
+function isDoor(furniture) {
+  return furniture.name.startsWith("Door");
+}
 
 export default function Room({ route }) {
   const { room, projectId } = route.params;
@@ -56,20 +61,20 @@ export default function Room({ route }) {
   }
 
   async function deleteFurniture(furniture) {
-      await deleteDoc(doc(furnitureRef, furniture.id));
-    }
-  
-    const longPressFurniture = Gesture.LongPress()
-      .runOnJS(true)
-      .onStart((e) => {
-        const furniture = findFurnitureAt(e.x, e.y);
-        if (!furniture) return;
-  
-        Alert.alert("Delete " + furniture.name + "?", "", [
-          { text: "Cancel", style: "cancel" },
-          { text: "Delete", style: "destructive", onPress: () => deleteFurniture(furniture) },
-        ]);
-      });
+    await deleteDoc(doc(furnitureRef, furniture.id));
+  }
+
+  const longPressFurniture = Gesture.LongPress()
+    .runOnJS(true)
+    .onStart((e) => {
+      const furniture = findFurnitureAt(e.x, e.y);
+      if (!furniture) return;
+
+      Alert.alert("Delete " + furniture.name + "?", "", [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete", style: "destructive", onPress: () => deleteFurniture(furniture) },
+      ]);
+    });
 
   // Drag
 
@@ -130,29 +135,29 @@ export default function Room({ route }) {
         dragY.value = 0;
         startTouch.current = {x: e.x, y: e.y};
 
-        const furniture = findFurnitureAt(e.x, e.y) ?? null;
-        draggedRef.current = furniture;
-        setDragged(furniture);
-      })
-      .onUpdate((e) => {
-        dragyX.value = e.x - startTouch.current.x;
-        dragY.value = e.y - startTouch.current.y;
-      })
-      .onEnd((e) => {
-        const furniture = draggedRef.current;
-        if (furniture) saveMove(furniture, e.x - startTouch.current.x, e.y - startTouch.current.y);
-      })
-      .onFinalize(() => {
-        draggedRef.current = null;
-        setDragged(null);
-      });
-  
-    // Where the room was (dragged.x * scale) + how far the finger has moved (dragyX.value).
-    // dragged ? ... : 0 means "if we're dragging a room, do the sum, otherwise just 0".
-    const draggedProps = useAnimatedProps(() => ({
-      x: dragged ? x + dragged.x * scale + dragyX.value : 0,
-      y: dragged ? y + dragged.y * scale + dragY.value : 0,
-    }));
+      const furniture = findFurnitureAt(e.x, e.y) ?? null;
+      draggedRef.current = furniture;
+      setDragged(furniture);
+    })
+    .onUpdate((e) => {
+      dragyX.value = e.x - startTouch.current.x;
+      dragY.value = e.y - startTouch.current.y;
+    })
+    .onEnd((e) => {
+      const furniture = draggedRef.current;
+      if (furniture) saveMove(furniture, e.x - startTouch.current.x, e.y - startTouch.current.y);
+    })
+    .onFinalize(() => {
+      draggedRef.current = null;
+      setDragged(null);
+    });
+
+  // Where the room was (dragged.x * scale) + how far the finger has moved (dragyX.value).
+  // dragged ? ... : 0 means "if we're dragging a room, do the sum, otherwise just 0".
+  const draggedProps = useAnimatedProps(() => ({
+    x: dragged ? x + dragged.x * scale + dragyX.value : 0,
+    y: dragged ? y + dragged.y * scale + dragY.value : 0,
+  }));
 
   // Zoom
 
@@ -190,6 +195,24 @@ export default function Room({ route }) {
   const gestures = Gesture.Simultaneous(pinch, Gesture.Race(panFurniture, longPressFurniture, tapFurniture));
 
   const notDragged = furniture.filter((f) => f.id !== dragged?.id);
+  const doors = notDragged.filter((f) => isDoor(f));
+  const pieces = notDragged.filter((f) => !isDoor(f));
+
+  function drawDoor(furniture) {
+    const size = furniture.width * scale;
+    const left = x + furniture.x * scale;
+    const top = y + furniture.y * scale;
+
+    const swing = `M ${left} ${top + size} A ${size} ${size} 0 0 0 ${left + size} ${top}`;
+
+    return (
+      <G key={furniture.id}>
+        <Line x1={left} y1={top} x2={left + size} y2={top} stroke="lightgray" strokeWidth={4} />
+        <Line x1={left} y1={top} x2={left} y2={top + size} stroke="black" strokeWidth={2} />
+        <Path d={swing} stroke="black" strokeWidth={1} strokeDasharray="4,3" fill="none" />
+      </G>
+    );
+  }
 
   return (
     <View>
@@ -206,7 +229,7 @@ export default function Room({ route }) {
               stroke="black"
               strokeWidth={2}
             ></Rect>
-            {notDragged.map((f) => (
+            {pieces.map((f) => (
               <Rect
                 key={f.id}
                 width={f.width * scale}
@@ -218,7 +241,7 @@ export default function Room({ route }) {
                 strokeWidth={1}
               />
             ))}
-            {notDragged.map((f) => (
+            {pieces.map((f) => (
               <SvgText
                 key={"label-" + f.id}
                 x={x + (f.x + f.width / 2) * scale}
@@ -230,14 +253,16 @@ export default function Room({ route }) {
               </SvgText>
             ))}
 
+            {doors.map((f) => drawDoor(f))}
+
             {dragged && (
-              <AnimatedRect 
-              width={dragged.width * scale}
-              height={dragged.height * scale}
-              fill="#9ecbff"
-              stroke="black"
-              strokeWidth={1}
-              animatedProps={draggedProps}
+              <AnimatedRect
+                width={dragged.width * scale}
+                height={dragged.height * scale}
+                fill="#9ecbff"
+                stroke="black"
+                strokeWidth={1}
+                animatedProps={draggedProps}
               />
             )}
           </Svg>
