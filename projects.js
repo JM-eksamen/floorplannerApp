@@ -63,7 +63,6 @@ export default function Project({ route, navigation }) {
       Alert.alert("Delete " + room.title + "?", "", [
         { text: "Cancel", style: "cancel" },
         { text: "Delete", style: "destructive", onPress: () => deleteRoom(room) },
-        { text: "Edit" }
       ]);
     });
 
