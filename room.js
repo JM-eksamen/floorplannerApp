@@ -23,6 +23,9 @@ export default function Room({ route }) {
   // furniture
 
   const [furniture, setFurniture] = useState([]);
+  const [updatedName, setUpdatedName] = useState("");
+  const [updatedWidth, setUpdatedWidth] = useState("");
+  const [updatedHeight, setUpdatedHeight] = useState("");
 
   const furnitureRef = collection(db, "projects", projectId, "rooms", room.id, "furniture");
 
@@ -72,6 +75,7 @@ export default function Room({ route }) {
 
     // Which room is being dragged right now
     const [dragged, setDragged] = useState(null);
+    const [tapped, setTapped] = useState(null);
   
     // How far your finger has moved, in pixels
     const dragyX = useSharedValue(0);
@@ -106,6 +110,15 @@ export default function Room({ route }) {
       setFurniture((prev) => prev.map((item) => (item.id === f.id ? { ...item, x: newX, y: newY } : item)));
   
       await updateDoc(doc(furnitureRef, f.id), { x: newX, y: newY });
+    }
+
+    async function updateFurniture(furnitureId) {
+        await updateDoc(doc(furnitureRef, furnitureId), {
+            name: updatedName.trim(),
+            width: Number(updatedWidth),
+            height: Number(updatedHeight)
+        });
+        setTapped(null);
     }
   
     // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
@@ -159,7 +172,22 @@ export default function Room({ route }) {
     transform: [{ scale: zoom.value }],
   }));
 
-  const gestures = Gesture.Simultaneous(pinch, Gesture.Race(panFurniture, longPressFurniture));
+  const tapFurniture = Gesture.Tap()
+    .runOnJS(true)
+    .onEnd((e, success) => {
+      if (!success) return;
+
+      const furniture = findFurnitureAt(e.x, e.y);
+      
+      if (furniture) {
+        setTapped(furniture);
+        setUpdatedName(furniture.name);
+        setUpdatedWidth(String(furniture.width));
+        setUpdatedHeight(String(furniture.height));
+      }
+    });
+
+  const gestures = Gesture.Simultaneous(pinch, Gesture.Race(panFurniture, longPressFurniture, tapFurniture));
 
   const notDragged = furniture.filter((f) => f.id !== dragged?.id);
 
@@ -225,6 +253,18 @@ export default function Room({ route }) {
           <Button key={p.name} title={p.name} onPress={() => addFurniture(p)} />
         ))}
       </View>
+      {tapped && (
+        <View style={{ position: "absolute", top: 50, left: 20, right: 20, backgroundColor: "white", padding: 10 }}>
+            <TextInput value={updatedName} onChangeText={setUpdatedName} />
+            <TextInput value={updatedWidth} onChangeText={setUpdatedWidth} keyboardType="numeric"
+            />
+            <TextInput value={updatedHeight} onChangeText={setUpdatedHeight} keyboardType="numeric"
+            />
+            <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
+            <Button title="cancel" onPress={() => setTapped(null)}></Button>
+        </View>
+        )
+      }
     </View>
   );
 }
