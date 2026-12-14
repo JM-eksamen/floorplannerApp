@@ -33,6 +33,7 @@ export default function Room({ route }) {
   const [updatedName, setUpdatedName] = useState("");
   const [updatedWidth, setUpdatedWidth] = useState("");
   const [updatedHeight, setUpdatedHeight] = useState("");
+  const [rotating, setRotating] = useState(false);
 
   const furnitureRef = collection(db, "projects", projectId, "rooms", room.id, "furniture");
 
@@ -77,28 +78,28 @@ export default function Room({ route }) {
 
   useFocusEffect(
     useCallback(() => {
-        Accelerometer.setUpdateInterval(100);
+      Accelerometer.setUpdateInterval(100);
 
-        const subscription = Accelerometer.addListener(({ x: ax, y: ay, z: az }) => {
-            const force = Math.sqrt(ax * ax + ay * ay + az * az);
-            if (force < 1.8 || alertOpen.current || furniture.length === 0) return;
+      const subscription = Accelerometer.addListener(({ x: ax, y: ay, z: az }) => {
+        const force = Math.sqrt(ax * ax + ay * ay + az * az);
+        if (force < 1.8 || alertOpen.current || furniture.length === 0) return;
 
-            alertOpen.current = true;
-            Alert.alert("Delete all furniture?", "no regrets YOLO", [
-                { text: "Cancel", style: "cancel", onPress: () => (alertOpen.current = false) },
-                { 
-                    text: "Delete All",
-                    style: "destructive",
-                    onPress: () => {
-                        alertOpen.current = false;
-                        deleteAllFurniture();
-                    },
-                },
-            ]);
-        });
+        alertOpen.current = true;
+        Alert.alert("Delete all furniture?", "no regrets YOLO", [
+          { text: "Cancel", style: "cancel", onPress: () => (alertOpen.current = false) },
+          {
+            text: "Delete All",
+            style: "destructive",
+            onPress: () => {
+              alertOpen.current = false;
+              deleteAllFurniture();
+            },
+          },
+        ]);
+      });
 
-        return () => subscription.remove();
-    }, [furniture])
+      return () => subscription.remove();
+    }, [furniture]),
   );
 
   const longPressFurniture = Gesture.LongPress()
@@ -115,62 +116,78 @@ export default function Room({ route }) {
 
   // Drag
 
-    // Which room is being dragged right now
-    const [dragged, setDragged] = useState(null);
-    const [tapped, setTapped] = useState(null);
-  
-    // How far your finger has moved, in pixels
-    const dragyX = useSharedValue(0);
-    const dragY = useSharedValue(0);
-  
-    // The same room as dragged, but stored in a ref. Why both? setDragged doesn't update right away;
-    // it waits for the next redraw. The ref is updated instantly,
-    // so when you let go a split second later, onEnd can trust it.
-    const draggedRef = useRef(null);
+  // Which room is being dragged right now
+  const [dragged, setDragged] = useState(null);
+  const [tapped, setTapped] = useState(null);
 
-    const startTouch = useRef({ x: 0, y: 0});
-  
-    // px, py is where your finger is, in pixels.
-    // For each room it asks: "Is the finger between the left and right edge, AND between the top and bottom edge?"
-    function findFurnitureAt(px, py) {
-      return furniture.find(
-        (f) =>
-          px >= x + f.x * scale &&
-          px <= x + (f.x + f.width) * scale &&
-          py >= y + f.y * scale &&
-          py <= y + (f.y + f.height) * scale,
-      );
-    }
-  
-    // dx, dy is how far you dragged, in pixels
-    // New position = old position + how far you dragged.
-    // Math.round removes decimals, so you get 412 instead of 411.76.
-    async function saveMove(f, dx, dy) {
-      const newX = Math.round(f.x + dx / scale);
-      const newY = Math.round(f.y + dy / scale);
-  
-      setFurniture((prev) => prev.map((item) => (item.id === f.id ? { ...item, x: newX, y: newY } : item)));
-  
-      await updateDoc(doc(furnitureRef, f.id), { x: newX, y: newY });
-    }
+  // How far your finger has moved, in pixels
+  const dragyX = useSharedValue(0);
+  const dragY = useSharedValue(0);
 
-    async function updateFurniture(furnitureId) {
-        await updateDoc(doc(furnitureRef, furnitureId), {
-            name: updatedName.trim(),
-            width: Number(updatedWidth),
-            height: Number(updatedHeight)
-        });
-        setTapped(null);
-    }
-  
-    // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
-    const panFurniture = Gesture.Pan()
-      .runOnJS(true)
-      .maxPointers(1)
-      .onBegin((e) => {
-        dragyX.value = 0;
-        dragY.value = 0;
-        startTouch.current = {x: e.x, y: e.y};
+  // The same room as dragged, but stored in a ref. Why both? setDragged doesn't update right away;
+  // it waits for the next redraw. The ref is updated instantly,
+  // so when you let go a split second later, onEnd can trust it.
+  const draggedRef = useRef(null);
+
+  const startTouch = useRef({ x: 0, y: 0 });
+
+  // px, py is where your finger is, in pixels.
+  // For each room it asks: "Is the finger between the left and right edge, AND between the top and bottom edge?"
+  function findFurnitureAt(px, py) {
+    return furniture.find(
+      (f) =>
+        px >= x + f.x * scale &&
+        px <= x + (f.x + f.width) * scale &&
+        py >= y + f.y * scale &&
+        py <= y + (f.y + f.height) * scale,
+    );
+  }
+
+  // dx, dy is how far you dragged, in pixels
+  // New position = old position + how far you dragged.
+  // Math.round removes decimals, so you get 412 instead of 411.76.
+  async function saveMove(f, dx, dy) {
+    const newX = Math.round(f.x + dx / scale);
+    const newY = Math.round(f.y + dy / scale);
+
+    setFurniture((prev) => prev.map((item) => (item.id === f.id ? { ...item, x: newX, y: newY } : item)));
+
+    await updateDoc(doc(furnitureRef, f.id), { x: newX, y: newY });
+  }
+
+  async function updateFurniture(furnitureId) {
+    await updateDoc(doc(furnitureRef, furnitureId), {
+      name: updatedName.trim(),
+      width: Number(updatedWidth),
+      height: Number(updatedHeight),
+    });
+    setTapped(null);
+  }
+
+  async function rotateFurniture(furniture) {
+    if (rotating) return;
+    setRotating(true);
+
+    const newRotation = ((furniture.rotation ?? 0) + 90) % 360;
+    setTapped({ ...furniture, rotation: newRotation });
+    setUpdatedHeight(updatedWidth);
+    setUpdatedWidth(updatedHeight);
+    await updateDoc(doc(furnitureRef, furniture.id), {
+      width: Number(updatedHeight),
+      height: Number(updatedWidth),
+      rotation: newRotation,
+    });
+    setRotating(false);
+  }
+
+  // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
+  const panFurniture = Gesture.Pan()
+    .runOnJS(true)
+    .maxPointers(1)
+    .onBegin((e) => {
+      dragyX.value = 0;
+      dragY.value = 0;
+      startTouch.current = { x: e.x, y: e.y };
 
       const furniture = findFurnitureAt(e.x, e.y) ?? null;
       draggedRef.current = furniture;
@@ -220,7 +237,7 @@ export default function Room({ route }) {
       if (!success) return;
 
       const furniture = findFurnitureAt(e.x, e.y);
-      
+
       if (furniture) {
         setTapped(furniture);
         setUpdatedName(furniture.name);
@@ -243,7 +260,7 @@ export default function Room({ route }) {
     const swing = `M ${left} ${top + size} A ${size} ${size} 0 0 0 ${left + size} ${top}`;
 
     return (
-      <G key={furniture.id}>
+      <G key={furniture.id} rotation={furniture.rotation ?? 0} origin={`${left + size / 2}, ${top + size / 2}`}>
         <Line x1={left} y1={top} x2={left + size} y2={top} stroke="lightgray" strokeWidth={4} />
         <Line x1={left} y1={top} x2={left} y2={top + size} stroke="black" strokeWidth={2} />
         <Path d={swing} stroke="black" strokeWidth={1} strokeDasharray="4,3" fill="none" />
@@ -317,16 +334,14 @@ export default function Room({ route }) {
       </View>
       {tapped && (
         <View style={{ position: "absolute", top: 50, left: 20, right: 20, backgroundColor: "white", padding: 10 }}>
-            <TextInput value={updatedName} onChangeText={setUpdatedName} />
-            <TextInput value={updatedWidth} onChangeText={setUpdatedWidth} keyboardType="numeric"
-            />
-            <TextInput value={updatedHeight} onChangeText={setUpdatedHeight} keyboardType="numeric"
-            />
-            <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
-            <Button title="cancel" onPress={() => setTapped(null)}></Button>
+          <TextInput value={updatedName} onChangeText={setUpdatedName} />
+          <TextInput value={updatedWidth} onChangeText={setUpdatedWidth} keyboardType="numeric" />
+          <TextInput value={updatedHeight} onChangeText={setUpdatedHeight} keyboardType="numeric" />
+          <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
+          <Button title="cancel" onPress={() => setTapped(null)}></Button>
+          <Button title="Rotate 90°" disabled={rotating} onPress={() => rotateFurniture(tapped)}></Button>
         </View>
-        )
-      }
+      )}
     </View>
   );
 }
