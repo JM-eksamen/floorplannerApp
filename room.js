@@ -16,6 +16,12 @@ function isDoor(furniture) {
   return furniture.name.startsWith("Door");
 }
 
+// Keeps value between -limit and +limit
+function clamp(value, limit) {
+  "worklet";
+  return Math.min(Math.max(value, -limit), limit);
+}
+
 export default function Room({ route }) {
   const { room, projectId } = route.params;
 
@@ -190,31 +196,52 @@ export default function Room({ route }) {
     setRotating(false);
   }
 
+    // Zoom
+  const zoom = useSharedValue(1);
+  const startZoom = useSharedValue(1);
+
+  // How far the canvas has been moved
+  const offsetX = useSharedValue(0);
+  const offsetY = useSharedValue(0);
+  const startOffsetX = useSharedValue(0);
+  const startOffsetY = useSharedValue(0);
+
   // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
   const panFurniture = Gesture.Pan()
     .runOnJS(true)
     .maxPointers(1)
-    .onBegin((e) => {
+        .onBegin((e) => {
       dragyX.value = 0;
       dragY.value = 0;
       startTouch.current = { x: e.x, y: e.y };
+      startOffsetX.value = offsetX.value; // missing
+      startOffsetY.value = offsetY.value; // missing
 
       const furniture = findFurnitureAt(e.x, e.y) ?? null;
       draggedRef.current = furniture;
       setDragged(furniture);
     })
-    .onUpdate((e) => {
+  .onUpdate((e) => {
+    if (draggedRef.current) {
+      // Move furniture
       dragyX.value = e.x - startTouch.current.x;
       dragY.value = e.y - startTouch.current.y;
-    })
-    .onEnd((e) => {
-      const furniture = draggedRef.current;
-      if (furniture) saveMove(furniture, e.x - startTouch.current.x, e.y - startTouch.current.y);
-    })
-    .onFinalize(() => {
-      draggedRef.current = null;
-      setDragged(null);
-    });
+    } else {
+      // Move canvas, but not past the edges
+      const maxX = (screenWidth * (zoom.value - 1)) / 2;
+      const maxY = (screenHeight * (zoom.value - 1)) / 2;
+      offsetX.value = clamp(startOffsetX.value + e.translationX, maxX);
+      offsetY.value = clamp(startOffsetY.value + e.translationY, maxY);
+    }
+  })
+  .onEnd((e) => {
+    const furniture = draggedRef.current;
+    if (furniture) saveMove(furniture, e.x - startTouch.current.x, e.y - startTouch.current.y);
+  })
+  .onFinalize(() => {
+    draggedRef.current = null;
+    setDragged(null);
+  });
 
   // Where the room was (dragged.x * scale) + how far the finger has moved (dragyX.value).
   // dragged ? ... : 0 means "if we're dragging a room, do the sum, otherwise just 0".
@@ -223,23 +250,35 @@ export default function Room({ route }) {
     y: dragged ? y + dragged.y * scale + dragY.value : 0,
   }));
 
-  // Zoom
+// The point between the fingers, measured from the center of the screen
+const focalX = useSharedValue(0);
+const focalY = useSharedValue(0);
 
-  const zoom = useSharedValue(1);
+const pinch = Gesture.Pinch()
+  .onStart((event) => {
+    startZoom.value = zoom.value;
+    focalX.value = event.focalX - screenWidth / 2;
+    focalY.value = event.focalY - screenHeight / 2;
+  })
+  .onUpdate((event) => {
+    const newZoom = Math.max(1, startZoom.value * event.scale);
+    const change = zoom.value - newZoom;
+    zoom.value = newZoom;
 
-  const startZoom = useSharedValue(1);
+    // Move the canvas so the point stays under the fingers
+    const maxX = (screenWidth * (newZoom - 1)) / 2;
+    const maxY = (screenHeight * (newZoom - 1)) / 2;
+    offsetX.value = clamp(offsetX.value + focalX.value * change, maxX);
+    offsetY.value = clamp(offsetY.value + focalY.value * change, maxY);
+  });
 
-  const pinch = Gesture.Pinch()
-    .onBegin(() => {
-      startZoom.value = zoom.value;
-    })
-    .onUpdate((event) => {
-      zoom.value = startZoom.value * event.scale;
-    });
-
-  const zoomStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: zoom.value }],
-  }));
+const zoomStyle = useAnimatedStyle(() => ({
+  transform: [
+    { translateX: offsetX.value },
+    { translateY: offsetY.value },
+    { scale: zoom.value },
+  ],
+}));
 
   const tapFurniture = Gesture.Tap()
     .runOnJS(true)
