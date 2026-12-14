@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef } from "react";
-import { View, Text, TextInput, Button, useWindowDimensions, Alert } from "react-native";
+import { View, Text, TextInput, Button, useWindowDimensions, Alert, Keyboard } from "react-native";
 import { collection, addDoc, onSnapshot, updateDoc, doc, deleteDoc, getDocs } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
-import Svg, { Rect } from "react-native-svg";
+import Svg, { Rect, G, Text as SvgText } from "react-native-svg";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
@@ -29,7 +29,12 @@ export default function Project({ route, navigation }) {
     return unsubscribe;
   }, []);
 
+  useEffect(() => {
+    navigation.setOptions({ title: project.title });
+  }, [navigation, project.title]);
+
   async function addRoom() {
+    Keyboard.dismiss();
     const x = Math.max(0, ...rooms.map((r) => r.x + r.width));
 
     await addDoc(roomsRef, {
@@ -149,8 +154,6 @@ export default function Project({ route, navigation }) {
 
   return (
     <View>
-      <Text>{project.title}</Text>
-
       <TextInput placeholder="Name your room" placeholderTextColor="gray" value={title} onChangeText={setTitle} />
       <TextInput
         placeholder="Width in cm"
@@ -171,20 +174,33 @@ export default function Project({ route, navigation }) {
       <GestureDetector gesture={roomGesture}>
         <Animated.View>
           <Svg width={screenWidth} height={screenHeight}>
-            {rooms // Draws every room except the one being dragged, as grey rectangles:
+            {rooms // Draws every room except the one being dragged, with name and size:
               .filter((room) => room.id !== dragged?.id)
-              .map((room) => (
-                <Rect
-                  key={room.id}
-                  width={room.width * scale}
-                  height={room.height * scale}
-                  x={room.x * scale}
-                  y={room.y * scale}
-                  fill="lightgray"
-                  stroke="black"
-                  strokeWidth={2}
-                ></Rect>
-              ))}
+              .map((room) => {
+                const cx = (room.x + room.width / 2) * scale;
+                const cy = (room.y + room.height / 2) * scale;
+                const narrow = room.width * scale < 90;
+                const bottom = (room.y + room.height) * scale;
+                return (
+                  <G key={room.id}>
+                    <Rect
+                      width={room.width * scale}
+                      height={room.height * scale}
+                      x={room.x * scale}
+                      y={room.y * scale}
+                      fill="lightgray"
+                      stroke="black"
+                      strokeWidth={2}
+                    />
+                    <SvgText x={cx} y={cy - 2} fontSize={12} textAnchor="middle">
+                      {room.title}
+                    </SvgText>
+                    <SvgText x={cx} y={narrow ? bottom + 12 : cy + 12} fontSize={9} fill="gray" textAnchor="middle">
+                      {`${room.width} × ${room.height} cm`}
+                    </SvgText>
+                  </G>
+                );
+              })}
 
             {dragged && (
               <AnimatedRect
