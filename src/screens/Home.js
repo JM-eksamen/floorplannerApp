@@ -2,8 +2,8 @@ import { useState, useEffect } from "react";
 import { View, ScrollView, Text, TextInput, Pressable, Button, Modal, Keyboard, Alert } from "react-native";
 import { collection, addDoc, updateDoc, deleteDoc, doc, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "./firebase.js";
-import { logout } from "./auth.js";
+import { auth, db } from "../firebase.js";
+import { logout } from "./Auth.js"
 
 export default function Home({ navigation }) {
   const [user, setUser] = useState(null);
@@ -119,10 +119,15 @@ export default function Home({ navigation }) {
         {projects.map((project) => (
           <Pressable key={project.id} onPress={() => navigation.navigate("Project", { project })}>
             <Text>{project.title}</Text>
-            <Button title="Delete" onPress={() =>  Alert.alert("Delete " + project.title + "?", "", [
-        { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => deleteProject(project.id) },
-      ])}/>
+            <Button
+              title="Delete"
+              onPress={() =>
+                Alert.alert("Delete " + project.title + "?", "", [
+                  { text: "Cancel", style: "cancel" },
+                  { text: "Delete", style: "destructive", onPress: () => deleteProject(project.id) },
+                ])
+              }
+            />
             <Button
               title="Rename Project"
               onPress={() => {
