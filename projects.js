@@ -29,6 +29,10 @@ export default function Project({ route, navigation }) {
     return unsubscribe;
   }, []);
 
+  useEffect(() => {
+    navigation.setOptions({ title: project.title });
+  }, [navigation, project.title]);
+
   async function addRoom() {
     Keyboard.dismiss();
     const x = Math.max(0, ...rooms.map((r) => r.x + r.width));
@@ -150,8 +154,6 @@ export default function Project({ route, navigation }) {
 
   return (
     <View>
-      <Text>{project.title}</Text>
-
       <TextInput placeholder="Name your room" placeholderTextColor="gray" value={title} onChangeText={setTitle} />
       <TextInput
         placeholder="Width in cm"
