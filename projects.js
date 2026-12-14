@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { View, Text, TextInput, Button, useWindowDimensions, Alert } from "react-native";
+import { View, Text, TextInput, Button, useWindowDimensions, Alert, Keyboard } from "react-native";
 import { collection, addDoc, onSnapshot, updateDoc, doc, deleteDoc, getDocs } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { useSharedValue, useAnimatedProps } from "react-native-reanimated";
@@ -30,6 +30,7 @@ export default function Project({ route, navigation }) {
   }, []);
 
   async function addRoom() {
+    Keyboard.dismiss();
     const x = Math.max(0, ...rooms.map((r) => r.x + r.width));
 
     await addDoc(roomsRef, {
