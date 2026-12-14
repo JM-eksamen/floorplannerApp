@@ -22,7 +22,7 @@ function clamp(value, limit) {
   return Math.min(Math.max(value, -limit), limit);
 }
 
-export default function Room({ route }) {
+export default function Room({ route, navigation }) {
   const { room, projectId } = route.params;
 
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
@@ -33,6 +33,10 @@ export default function Room({ route }) {
 
   const x = (screenWidth - roomWidth) / 2;
   const y = (screenHeight - roomHeight) / 2;
+
+  useEffect(() => {
+    navigation.setOptions({ title: room.title });
+  }, [navigation, room.title]);
 
   // compass
   const [north, setNorth] = useState(room.north ?? null);
