@@ -196,19 +196,31 @@ export default function Room({ route }) {
     setRotating(false);
   }
 
+    // Zoom
+  const zoom = useSharedValue(1);
+  const startZoom = useSharedValue(1);
+
+  // How far the canvas has been moved
+  const offsetX = useSharedValue(0);
+  const offsetY = useSharedValue(0);
+  const startOffsetX = useSharedValue(0);
+  const startOffsetY = useSharedValue(0);
+
   // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
   const panFurniture = Gesture.Pan()
     .runOnJS(true)
     .maxPointers(1)
-    .onBegin((e) => {
+        .onBegin((e) => {
       dragyX.value = 0;
       dragY.value = 0;
       startTouch.current = { x: e.x, y: e.y };
+      startOffsetX.value = offsetX.value; // missing
+      startOffsetY.value = offsetY.value; // missing
 
-    const furniture = findFurnitureAt(e.x, e.y) ?? null;
-    draggedRef.current = furniture;
-    setDragged(furniture);
-  })
+      const furniture = findFurnitureAt(e.x, e.y) ?? null;
+      draggedRef.current = furniture;
+      setDragged(furniture);
+    })
   .onUpdate((e) => {
     if (draggedRef.current) {
       // Move furniture
