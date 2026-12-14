@@ -2,9 +2,10 @@ import { useState, useEffect, useRef } from "react";
 import { View, Text, TextInput, Button, useWindowDimensions, Alert } from "react-native";
 import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, useAnimatedProps } from "react-native-reanimated";
+import Animated, { useSharedValue, useAnimatedStyle, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
 import Svg, { Rect, G, Line, Path, Text as SvgText } from "react-native-svg";
+import Compass, { wallColor } from "./compass.js";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
@@ -24,6 +25,15 @@ export default function Room({ route }) {
 
   const x = (screenWidth - roomWidth) / 2;
   const y = (screenHeight - roomHeight) / 2;
+
+  // compass
+  const [north, setNorth] = useState(room.north ?? null);
+
+  async function saveNorth(value) {
+    value = Math.round((value + 360) % 360);
+    setNorth(value);
+    await updateDoc(doc(db, "projects", projectId, "rooms", room.id), { north: value });
+  }
 
   // furniture
 
@@ -78,62 +88,62 @@ export default function Room({ route }) {
 
   // Drag
 
-    // Which room is being dragged right now
-    const [dragged, setDragged] = useState(null);
-    const [tapped, setTapped] = useState(null);
-  
-    // How far your finger has moved, in pixels
-    const dragyX = useSharedValue(0);
-    const dragY = useSharedValue(0);
-  
-    // The same room as dragged, but stored in a ref. Why both? setDragged doesn't update right away;
-    // it waits for the next redraw. The ref is updated instantly,
-    // so when you let go a split second later, onEnd can trust it.
-    const draggedRef = useRef(null);
+  // Which room is being dragged right now
+  const [dragged, setDragged] = useState(null);
+  const [tapped, setTapped] = useState(null);
 
-    const startTouch = useRef({ x: 0, y: 0});
-  
-    // px, py is where your finger is, in pixels.
-    // For each room it asks: "Is the finger between the left and right edge, AND between the top and bottom edge?"
-    function findFurnitureAt(px, py) {
-      return furniture.find(
-        (f) =>
-          px >= x + f.x * scale &&
-          px <= x + (f.x + f.width) * scale &&
-          py >= y + f.y * scale &&
-          py <= y + (f.y + f.height) * scale,
-      );
-    }
-  
-    // dx, dy is how far you dragged, in pixels
-    // New position = old position + how far you dragged.
-    // Math.round removes decimals, so you get 412 instead of 411.76.
-    async function saveMove(f, dx, dy) {
-      const newX = Math.round(f.x + dx / scale);
-      const newY = Math.round(f.y + dy / scale);
-  
-      setFurniture((prev) => prev.map((item) => (item.id === f.id ? { ...item, x: newX, y: newY } : item)));
-  
-      await updateDoc(doc(furnitureRef, f.id), { x: newX, y: newY });
-    }
+  // How far your finger has moved, in pixels
+  const dragyX = useSharedValue(0);
+  const dragY = useSharedValue(0);
 
-    async function updateFurniture(furnitureId) {
-        await updateDoc(doc(furnitureRef, furnitureId), {
-            name: updatedName.trim(),
-            width: Number(updatedWidth),
-            height: Number(updatedHeight)
-        });
-        setTapped(null);
-    }
-  
-    // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
-    const panFurniture = Gesture.Pan()
-      .runOnJS(true)
-      .maxPointers(1)
-      .onBegin((e) => {
-        dragyX.value = 0;
-        dragY.value = 0;
-        startTouch.current = {x: e.x, y: e.y};
+  // The same room as dragged, but stored in a ref. Why both? setDragged doesn't update right away;
+  // it waits for the next redraw. The ref is updated instantly,
+  // so when you let go a split second later, onEnd can trust it.
+  const draggedRef = useRef(null);
+
+  const startTouch = useRef({ x: 0, y: 0 });
+
+  // px, py is where your finger is, in pixels.
+  // For each room it asks: "Is the finger between the left and right edge, AND between the top and bottom edge?"
+  function findFurnitureAt(px, py) {
+    return furniture.find(
+      (f) =>
+        px >= x + f.x * scale &&
+        px <= x + (f.x + f.width) * scale &&
+        py >= y + f.y * scale &&
+        py <= y + (f.y + f.height) * scale,
+    );
+  }
+
+  // dx, dy is how far you dragged, in pixels
+  // New position = old position + how far you dragged.
+  // Math.round removes decimals, so you get 412 instead of 411.76.
+  async function saveMove(f, dx, dy) {
+    const newX = Math.round(f.x + dx / scale);
+    const newY = Math.round(f.y + dy / scale);
+
+    setFurniture((prev) => prev.map((item) => (item.id === f.id ? { ...item, x: newX, y: newY } : item)));
+
+    await updateDoc(doc(furnitureRef, f.id), { x: newX, y: newY });
+  }
+
+  async function updateFurniture(furnitureId) {
+    await updateDoc(doc(furnitureRef, furnitureId), {
+      name: updatedName.trim(),
+      width: Number(updatedWidth),
+      height: Number(updatedHeight),
+    });
+    setTapped(null);
+  }
+
+  // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
+  const panFurniture = Gesture.Pan()
+    .runOnJS(true)
+    .maxPointers(1)
+    .onBegin((e) => {
+      dragyX.value = 0;
+      dragY.value = 0;
+      startTouch.current = { x: e.x, y: e.y };
 
       const furniture = findFurnitureAt(e.x, e.y) ?? null;
       draggedRef.current = furniture;
@@ -183,7 +193,7 @@ export default function Room({ route }) {
       if (!success) return;
 
       const furniture = findFurnitureAt(e.x, e.y);
-      
+
       if (furniture) {
         setTapped(furniture);
         setUpdatedName(furniture.name);
@@ -215,7 +225,7 @@ export default function Room({ route }) {
   }
 
   return (
-    <View>
+    <View style={{ flex: 1 }}>
       <GestureDetector gesture={gestures}>
         <Animated.View style={zoomStyle}>
           <Svg width={screenWidth} height={screenHeight}>
@@ -229,6 +239,24 @@ export default function Room({ route }) {
               stroke="black"
               strokeWidth={2}
             ></Rect>
+            <Line x1={x} y1={y} x2={x + roomWidth} y2={y} stroke={wallColor(north, 0)} strokeWidth={6} />
+            <Line
+              x1={x + roomWidth}
+              y1={y}
+              x2={x + roomWidth}
+              y2={y + roomHeight}
+              stroke={wallColor(north, 90)}
+              strokeWidth={6}
+            />
+            <Line
+              x1={x}
+              y1={y + roomHeight}
+              x2={x + roomWidth}
+              y2={y + roomHeight}
+              stroke={wallColor(north, 180)}
+              strokeWidth={6}
+            />
+            <Line x1={x} y1={y} x2={x} y2={y + roomHeight} stroke={wallColor(north, 270)} strokeWidth={6} />
             {pieces.map((f) => (
               <Rect
                 key={f.id}
@@ -280,16 +308,14 @@ export default function Room({ route }) {
       </View>
       {tapped && (
         <View style={{ position: "absolute", top: 50, left: 20, right: 20, backgroundColor: "white", padding: 10 }}>
-            <TextInput value={updatedName} onChangeText={setUpdatedName} />
-            <TextInput value={updatedWidth} onChangeText={setUpdatedWidth} keyboardType="numeric"
-            />
-            <TextInput value={updatedHeight} onChangeText={setUpdatedHeight} keyboardType="numeric"
-            />
-            <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
-            <Button title="cancel" onPress={() => setTapped(null)}></Button>
+          <TextInput value={updatedName} onChangeText={setUpdatedName} />
+          <TextInput value={updatedWidth} onChangeText={setUpdatedWidth} keyboardType="numeric" />
+          <TextInput value={updatedHeight} onChangeText={setUpdatedHeight} keyboardType="numeric" />
+          <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
+          <Button title="cancel" onPress={() => setTapped(null)}></Button>
         </View>
-        )
-      }
+      )}
+      <Compass north={north} onChange={saveNorth} />
     </View>
   );
 }
