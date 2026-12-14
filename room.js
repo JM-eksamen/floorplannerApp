@@ -7,6 +7,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
 import Svg, { Rect, G, Line, Path, Text as SvgText } from "react-native-svg";
+import Compass, { wallColor } from "./compass.js";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
@@ -26,6 +27,15 @@ export default function Room({ route }) {
 
   const x = (screenWidth - roomWidth) / 2;
   const y = (screenHeight - roomHeight) / 2;
+
+  // compass
+  const [north, setNorth] = useState(room.north ?? null);
+
+  async function saveNorth(value) {
+    value = Math.round((value + 360) % 360);
+    setNorth(value);
+    await updateDoc(doc(db, "projects", projectId, "rooms", room.id), { north: value });
+  }
 
   // furniture
 
@@ -269,7 +279,7 @@ export default function Room({ route }) {
   }
 
   return (
-    <View>
+    <View style={{ flex: 1 }}>
       <GestureDetector gesture={gestures}>
         <Animated.View style={zoomStyle}>
           <Svg width={screenWidth} height={screenHeight}>
@@ -283,6 +293,24 @@ export default function Room({ route }) {
               stroke="black"
               strokeWidth={2}
             ></Rect>
+            <Line x1={x} y1={y} x2={x + roomWidth} y2={y} stroke={wallColor(north, 0)} strokeWidth={6} />
+            <Line
+              x1={x + roomWidth}
+              y1={y}
+              x2={x + roomWidth}
+              y2={y + roomHeight}
+              stroke={wallColor(north, 90)}
+              strokeWidth={6}
+            />
+            <Line
+              x1={x}
+              y1={y + roomHeight}
+              x2={x + roomWidth}
+              y2={y + roomHeight}
+              stroke={wallColor(north, 180)}
+              strokeWidth={6}
+            />
+            <Line x1={x} y1={y} x2={x} y2={y + roomHeight} stroke={wallColor(north, 270)} strokeWidth={6} />
             {pieces.map((f) => (
               <Rect
                 key={f.id}
@@ -342,6 +370,7 @@ export default function Room({ route }) {
           <Button title="Rotate 90°" disabled={rotating} onPress={() => rotateFurniture(tapped)}></Button>
         </View>
       )}
+      <Compass north={north} onChange={saveNorth} />
     </View>
   );
 }
