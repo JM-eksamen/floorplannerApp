@@ -43,6 +43,7 @@ export default function Room({ route }) {
   const [updatedName, setUpdatedName] = useState("");
   const [updatedWidth, setUpdatedWidth] = useState("");
   const [updatedHeight, setUpdatedHeight] = useState("");
+  const [rotating, setRotating] = useState(false);
 
   const furnitureRef = collection(db, "projects", projectId, "rooms", room.id, "furniture");
 
@@ -87,28 +88,28 @@ export default function Room({ route }) {
 
   useFocusEffect(
     useCallback(() => {
-        Accelerometer.setUpdateInterval(100);
+      Accelerometer.setUpdateInterval(100);
 
-        const subscription = Accelerometer.addListener(({ x: ax, y: ay, z: az }) => {
-            const force = Math.sqrt(ax * ax + ay * ay + az * az);
-            if (force < 1.8 || alertOpen.current || furniture.length === 0) return;
+      const subscription = Accelerometer.addListener(({ x: ax, y: ay, z: az }) => {
+        const force = Math.sqrt(ax * ax + ay * ay + az * az);
+        if (force < 1.8 || alertOpen.current || furniture.length === 0) return;
 
-            alertOpen.current = true;
-            Alert.alert("Delete all furniture?", "no regrets YOLO", [
-                { text: "Cancel", style: "cancel", onPress: () => (alertOpen.current = false) },
-                { 
-                    text: "Delete All",
-                    style: "destructive",
-                    onPress: () => {
-                        alertOpen.current = false;
-                        deleteAllFurniture();
-                    },
-                },
-            ]);
-        });
+        alertOpen.current = true;
+        Alert.alert("Delete all furniture?", "no regrets YOLO", [
+          { text: "Cancel", style: "cancel", onPress: () => (alertOpen.current = false) },
+          {
+            text: "Delete All",
+            style: "destructive",
+            onPress: () => {
+              alertOpen.current = false;
+              deleteAllFurniture();
+            },
+          },
+        ]);
+      });
 
-        return () => subscription.remove();
-    }, [furniture])
+      return () => subscription.remove();
+    }, [furniture]),
   );
 
   const longPressFurniture = Gesture.LongPress()
@@ -171,6 +172,22 @@ export default function Room({ route }) {
       height: Number(updatedHeight),
     });
     setTapped(null);
+  }
+
+  async function rotateFurniture(furniture) {
+    if (rotating) return;
+    setRotating(true);
+
+    const newRotation = ((furniture.rotation ?? 0) + 90) % 360;
+    setTapped({ ...furniture, rotation: newRotation });
+    setUpdatedHeight(updatedWidth);
+    setUpdatedWidth(updatedHeight);
+    await updateDoc(doc(furnitureRef, furniture.id), {
+      width: Number(updatedHeight),
+      height: Number(updatedWidth),
+      rotation: newRotation,
+    });
+    setRotating(false);
   }
 
   // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
@@ -253,7 +270,7 @@ export default function Room({ route }) {
     const swing = `M ${left} ${top + size} A ${size} ${size} 0 0 0 ${left + size} ${top}`;
 
     return (
-      <G key={furniture.id}>
+      <G key={furniture.id} rotation={furniture.rotation ?? 0} origin={`${left + size / 2}, ${top + size / 2}`}>
         <Line x1={left} y1={top} x2={left + size} y2={top} stroke="lightgray" strokeWidth={4} />
         <Line x1={left} y1={top} x2={left} y2={top + size} stroke="black" strokeWidth={2} />
         <Path d={swing} stroke="black" strokeWidth={1} strokeDasharray="4,3" fill="none" />
@@ -350,9 +367,9 @@ export default function Room({ route }) {
           <TextInput value={updatedHeight} onChangeText={setUpdatedHeight} keyboardType="numeric" />
           <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
           <Button title="cancel" onPress={() => setTapped(null)}></Button>
+          <Button title="Rotate 90°" disabled={rotating} onPress={() => rotateFurniture(tapped)}></Button>
         </View>
       )}
-      <Compass north={north} onChange={saveNorth} />
     </View>
   );
 }
