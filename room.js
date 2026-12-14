@@ -1,7 +1,9 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { View, Text, TextInput, Button, useWindowDimensions, Alert } from "react-native";
-import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc } from "firebase/firestore";
+import { collection, addDoc, onSnapshot, doc, updateDoc, deleteDoc, writeBatch } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { Accelerometer } from "expo-sensors";
+import { useFocusEffect } from "@react-navigation/native";
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, useAnimatedProps } from "react-native-reanimated";
 import { db } from "./firebase.js";
 import Svg, { Rect, G, Line, Path, Text as SvgText } from "react-native-svg";
@@ -63,6 +65,41 @@ export default function Room({ route }) {
   async function deleteFurniture(furniture) {
     await deleteDoc(doc(furnitureRef, furniture.id));
   }
+
+  async function deleteAllFurniture() {
+    const batch = writeBatch(db);
+    furniture.forEach((f) => batch.delete(doc(furnitureRef, f.id)));
+    setTapped(null);
+    await batch.commit();
+  }
+
+  const alertOpen = useRef(false);
+
+  useFocusEffect(
+    useCallback(() => {
+        Accelerometer.setUpdateInterval(100);
+
+        const subscription = Accelerometer.addListener(({ x: ax, y: ay, z: az }) => {
+            const force = Math.sqrt(ax * ax + ay * ay + az * az);
+            if (force < 1.8 || alertOpen.current || furniture.length === 0) return;
+
+            alertOpen.current = true;
+            Alert.alert("Delete all furniture?", "no regrets YOLO", [
+                { text: "Cancel", style: "cancel", onPress: () => (alertOpen.current = false) },
+                { 
+                    text: "Delete All",
+                    style: "destructive",
+                    onPress: () => {
+                        alertOpen.current = false;
+                        deleteAllFurniture();
+                    },
+                },
+            ]);
+        });
+
+        return () => subscription.remove();
+    }, [furniture])
+  );
 
   const longPressFurniture = Gesture.LongPress()
     .runOnJS(true)
