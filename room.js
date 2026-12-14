@@ -162,6 +162,15 @@ export default function Room({ route }) {
         });
         setTapped(null);
     }
+
+    async function rotateFurniture(furnitureId) {
+        setUpdatedHeight(updatedWidth);
+        setUpdatedWidth(updatedHeight);
+        await updateDoc(doc(furnitureRef, furnitureId), {
+            width: Number(updatedHeight),
+            height: Number(updatedWidth)
+        });
+    }
   
     // .runOnJS(true) lets us use useState and Firebase inside the gesture. (default is that it runs in UI and not JS)
     const panFurniture = Gesture.Pan()
@@ -324,6 +333,7 @@ export default function Room({ route }) {
             />
             <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
             <Button title="cancel" onPress={() => setTapped(null)}></Button>
+            <Button title="Rotate 90°" onPress={() => rotateFurniture(tapped.id)}></Button>
         </View>
         )
       }
