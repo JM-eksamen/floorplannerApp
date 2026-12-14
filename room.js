@@ -370,6 +370,7 @@ export default function Room({ route }) {
           <Button title="Rotate 90°" disabled={rotating} onPress={() => rotateFurniture(tapped)}></Button>
         </View>
       )}
+      <Compass north={north} onChange={saveNorth} />
     </View>
   );
 }
