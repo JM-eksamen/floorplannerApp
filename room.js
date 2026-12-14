@@ -311,6 +311,20 @@ export default function Room({ route }) {
               strokeWidth={6}
             />
             <Line x1={x} y1={y} x2={x} y2={y + roomHeight} stroke={wallColor(north, 270)} strokeWidth={6} />
+            <SvgText x={x + roomWidth / 2} y={y - 8} fontSize={10} fill="gray" textAnchor="middle">
+              {room.width} cm
+            </SvgText>
+            <SvgText
+              x={x - 8}
+              y={y + roomHeight / 2}
+              fontSize={10}
+              fill="gray"
+              textAnchor="middle"
+              rotation={-90}
+              origin={`${x - 8}, ${y + roomHeight / 2}`}
+            >
+              {room.height} cm
+            </SvgText>
             {pieces.map((f) => (
               <Rect
                 key={f.id}
@@ -323,17 +337,23 @@ export default function Room({ route }) {
                 strokeWidth={1}
               />
             ))}
-            {pieces.map((f) => (
-              <SvgText
-                key={"label-" + f.id}
-                x={x + (f.x + f.width / 2) * scale}
-                y={y + (f.y + f.height / 2) * scale}
-                fontSize={10}
-                textAnchor="middle"
-              >
-                {f.name}
-              </SvgText>
-            ))}
+            {pieces.map((f) => {
+              const cx = x + (f.x + f.width / 2) * scale;
+              const cy = y + (f.y + f.height / 2) * scale;
+              const bottom = y + (f.y + f.height) * scale;
+              const big = f.width * scale > 50 && f.height * scale > 30;
+
+              return (
+                <G key={"label-" + f.id}>
+                  <SvgText x={cx} y={big ? cy - 2 : cy + 4} fontSize={10} textAnchor="middle">
+                    {f.name}
+                  </SvgText>
+                  <SvgText x={cx} y={big ? cy + 10 : bottom + 10} fontSize={8} fill="gray" textAnchor="middle">
+                    {`${f.width} × ${f.height} cm`}
+                  </SvgText>
+                </G>
+              );
+            })}
 
             {doors.map((f) => drawDoor(f))}
 
