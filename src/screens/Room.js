@@ -305,25 +305,6 @@ export default function Room({ route, navigation }) {
                   <Text style={[styles.buttonText, styles.secondaryButtonText]}>Rotate 90°</Text>
                 </Pressable>
               </View>
-
-              <Pressable
-                style={[styles.button, styles.dangerButton]}
-                onPress={() =>
-                  Alert.alert("Delete " + tapped.name + "?", "", [
-                    { text: "Cancel", style: "cancel" },
-                    {
-                      text: "Delete",
-                      style: "destructive",
-                      onPress: () => {
-                        deleteFurniture(tapped);
-                        setTapped(null);
-                      },
-                    },
-                  ])
-                }
-              >
-                <Text style={styles.dangerButtonText}>Delete</Text>
-              </Pressable>
             </View>
           ) : tab === "sun" ? (
             <View>
