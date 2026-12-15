@@ -61,6 +61,23 @@ const styles = StyleSheet.create({
     color: colors.danger,
     marginBottom: 8,
   },
+  bottomPanel: {
+    backgroundColor: colors.card,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    padding: 16,
+    paddingBottom: 30,
+    shadowColor: "#000",
+    shadowOpacity: 0.1,
+    shadowRadius: 16,
+    shadowOffset: { widht: 0, height: -4 },
+  },
+  panelHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "baseline",
+    marginBottom: 10,
+  },
   button: {
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -80,6 +97,10 @@ const styles = StyleSheet.create({
   projectTitle: { marginBottom: 8 },
   modal: { paddingTop: 60 },
   loggedOut: { color: colors.muted, textAlign: "center", marginBottom: 12 },
+
+  // Project
+  half: { flex: 1 },
+  canvas: { flex: 1, overflow: "hidden" },
 });
 
 export default styles;
