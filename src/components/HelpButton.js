@@ -8,8 +8,8 @@ export default function HelpButton({ tips }) {
 
   return (
     <>
-      <Pressable onPress={() => setOpen(true)}>
-        <Text>?</Text>
+      <Pressable onPress={() => setOpen(true)} hitSlop={20} style={styles.helpButton}>
+        <Text style={styles.headerButton}>?</Text>
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
