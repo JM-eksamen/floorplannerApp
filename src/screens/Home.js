@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { View, ScrollView, Text, TextInput, Pressable, Modal, Keyboard, Alert } from "react-native";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "../firebase.js";
+import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { logout } from "./Auth.js";
 import styles from "../styling/styles.js";
 import useProjects from "../hooks/useProjects.js";
@@ -60,6 +61,13 @@ export default function Home({ navigation }) {
     setSelectedProject(null);
   }
 
+  function confirmDelete(project) {
+    Alert.alert("Delete " + project.title + "?", "", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Delete", style: "destructive", onPress: () => deleteProject(project.id) },
+    ]);
+  }
+
   return (
     <View style={[styles.screen, styles.padded]}>
       {user ? (
@@ -81,22 +89,18 @@ export default function Home({ navigation }) {
 
       <ScrollView>
         {projects.map((project) => (
-          <Pressable key={project.id} style={styles.card} onPress={() => navigation.navigate("Project", { project })}>
-            <Text style={[styles.title, styles.projectTitle]}>{project.title}</Text>
-            <View style={styles.row}>
-              <Pressable
-                style={[styles.button, styles.dangerButton]}
-                onPress={() =>
-                  Alert.alert("Delete " + project.title + "?", "", [
-                    { text: "Cancel", style: "cancel" },
-                    { text: "Delete", style: "destructive", onPress: () => deleteProject(project.id) },
-                  ])
-                }
-              >
-                <Text style={styles.dangerButtonText}>Delete</Text>
+          <ReanimatedSwipeable
+            key={project.id}
+            renderRightActions={() => (
+              <Pressable style={styles.swipeDelete} onPress={() => confirmDelete(project)}>
+                <Text style={styles.swipeDeleteText}>Delete</Text>
               </Pressable>
+            )}
+          >
+            <Pressable style={[styles.card, styles.row]} onPress={() => navigation.navigate("Project", { project })}>
+              <Text style={[styles.title, styles.half]}>{project.title}</Text>
               <Pressable
-                style={[styles.button, styles.secondaryButton]}
+                style={[styles.button, styles.secondaryButton, styles.smallButton]}
                 onPress={() => {
                   setSelectedProject(project);
                   setUpdatedtitle(project.title);
@@ -105,8 +109,8 @@ export default function Home({ navigation }) {
               >
                 <Text style={[styles.buttonText, styles.secondaryButtonText]}>Rename</Text>
               </Pressable>
-            </View>
-          </Pressable>
+            </Pressable>
+          </ReanimatedSwipeable>
         ))}
       </ScrollView>
 

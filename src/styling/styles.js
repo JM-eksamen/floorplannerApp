@@ -110,14 +110,25 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
+  smallButton: {marginBottom: 0, paddingVertical: 6, paddingHorizontal: 12},
   buttonText: { color: "white", fontWeight: "600" },
   secondaryButtonText: { color: colors.text },
 
   // Home
   headerButton: { color: colors.primary, fontSize: 16 },
-  projectTitle: { marginBottom: 8 },
   modal: { paddingTop: 60 },
   loggedOut: { color: colors.muted, textAlign: "center", marginBottom: 12 },
+
+  swipeDelete: {
+    backgroundColor: colors.danger,
+    justifyContent: "center",
+    paddingHorizontal: 24,
+    borderRadius: 10,
+    marginBottom: 10,
+    marginLeft: 8,
+  },
+
+  swipeDeleteText: { color: "white", fontWeight: "600" },
 
   // Project
   half: { flex: 1 },
