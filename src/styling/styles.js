@@ -78,6 +78,13 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     marginBottom: 10,
   },
+  floatingBar: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 40,
+    alignItems: "center",
+  },
   button: {
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -90,6 +97,19 @@ const styles = StyleSheet.create({
   dangerButtonText: { color: colors.danger, fontWeight: "600" },
   secondaryButton: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   fadedButton: { opacity: 0.5 },
+  pillButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: colors.primary,
+    borderRadius: 26,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.35,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+  },
   buttonText: { color: "white", fontWeight: "600" },
   secondaryButtonText: { color: colors.text },
 

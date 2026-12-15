@@ -18,6 +18,7 @@ import DrawRoom from "../components/RoomShape.js";
 import useDrag from "../hooks/useDrag.js";
 import useZoom from "../hooks/useZoom.js";
 import styles, { colors } from "../styling/styles.js";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
@@ -28,6 +29,7 @@ export default function Project({ route, navigation }) {
   const [width, setWidth] = useState("");
   const [height, setHeight] = useState("");
   const [rooms, setRooms] = useState([]);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const scale = 0.5;
@@ -59,6 +61,7 @@ export default function Project({ route, navigation }) {
     setTitle("");
     setWidth("");
     setHeight("");
+    setPanelOpen("");
   }
 
   async function deleteRoom(room) {
@@ -128,6 +131,8 @@ export default function Project({ route, navigation }) {
 
       if (room) {
         navigation.navigate("Room", { room, projectId: project.id });
+      } else {
+        setPanelOpen(false);
       }
     });
 
@@ -160,48 +165,57 @@ export default function Project({ route, navigation }) {
         </GestureDetector>
       </View>
 
-      <View style={[styles.bottomPanel]}>
-        <View style={styles.panelHeader}>
-          <Text style={styles.title}>Add room</Text>
-        </View>
-
-        <Text style={styles.label}>Name</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Name your room"
-          placeholderTextColor="gray"
-          value={title}
-          onChangeText={setTitle}
-        />
-
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <Text style={styles.label}>Width cm</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Width in cm"
-              placeholderTextColor="gray"
-              value={width}
-              onChangeText={setWidth}
-              keyboardType="numeric"
-            />
+      {panelOpen ? (
+        <View style={[styles.bottomPanel]}>
+          <View style={styles.panelHeader}>
+            <Text style={styles.title}>Add room</Text>
           </View>
-          <View style={styles.half}>
-            <Text style={styles.label}>Height cm</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Height in cm"
-              placeholderTextColor="gray"
-              value={height}
-              onChangeText={setHeight}
-              keyboardType="numeric"
-            />
+
+          <Text style={styles.label}>Name</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Name your room"
+            placeholderTextColor="gray"
+            value={title}
+            onChangeText={setTitle}
+          />
+
+          <View style={styles.row}>
+            <View style={styles.half}>
+              <Text style={styles.label}>Width cm</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Width in cm"
+                placeholderTextColor="gray"
+                value={width}
+                onChangeText={setWidth}
+                keyboardType="numeric"
+              />
+            </View>
+            <View style={styles.half}>
+              <Text style={styles.label}>Height cm</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Height in cm"
+                placeholderTextColor="gray"
+                value={height}
+                onChangeText={setHeight}
+                keyboardType="numeric"
+              />
+            </View>
           </View>
+          <Pressable style={[styles.button, styles.primaryButton]} onPress={addRoom}>
+            <Text style={styles.buttonText}>Save room</Text>
+          </Pressable>
         </View>
-        <Pressable style={[styles.button, styles.primaryButton]} onPress={addRoom}>
-          <Text style={styles.buttonText}>Save room</Text>
-        </Pressable>
-      </View>
+      ) : (
+        <View style={styles.floatingBar}>
+          <Pressable style={styles.pillButton} onPress={() => setPanelOpen(true)}>
+            <MaterialCommunityIcons name="plus" size={20} color="white" />
+            <Text style={styles.buttonText}>Add room</Text>
+          </Pressable>
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
