@@ -16,6 +16,7 @@ import DrawRoom from "../components/RoomShape.js";
 import useDrag from "../hooks/useDrag.js";
 import useZoom from "../hooks/useZoom.js";
 import useRooms, { deleteRoom } from "../hooks/useRoom.js";
+import HelpButton from "../components/HelpButton.js";
 import styles, { colors } from "../styling/styles.js";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
@@ -33,7 +34,19 @@ export default function Project({ route, navigation }) {
   const scale = 0.5;
 
   useEffect(() => {
-    navigation.setOptions({ title: project.title });
+    navigation.setOptions({
+      title: project.title,
+      headerRight: () => (
+        <HelpButton
+          tips={[
+            { icon: "gesture-tap", text: "Tap room to open it" },
+            { icon: "gesture-swipe", text: "Drag room to move it" },
+            { icon: "gesture-tap-hold", text: "Long-press a room to delete it" },
+            { icon: "gesture-pinch", text: "Pinch to zoom, drag empty space to pan" },
+          ]}
+        />
+      ),
+    });
   }, [navigation, project.title]);
 
   async function saveRoom() {

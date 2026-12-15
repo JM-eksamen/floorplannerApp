@@ -24,6 +24,7 @@ import DrawFurniture, { FurnitureCatalog } from "../components/Furniture.js";
 import DrawDoor from "../components/DoorShape.js";
 import DrawRoomWalls from "../components/RoomWalls.js";
 import TabBar from "../components/TabBar.js";
+import HelpButton from "../components/HelpButton.js";
 import styles, { colors } from "../styling/styles.js";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
@@ -44,7 +45,20 @@ export default function Room({ route, navigation }) {
   const y = (canvasHeight - roomHeight) / 2;
 
   useEffect(() => {
-    navigation.setOptions({ title: room.title });
+    navigation.setOptions({
+      title: room.title,
+      headerRight: () => (
+        <HelpButton
+          tips={[
+            { icon: "gesture-tap", text: "Tap furniture to edit or rotate it" },
+            { icon: "gesture-swipe", text: "Drag furniture to move it" },
+            { icon: "gesture-tap-hold", text: "Long-press a furniture to delete it" },
+            { icon: "vibrate", text: "Shake the phone to delete all furniture" },
+            { icon: "gesture-pinch", text: "Pinch to zoom, drag empty space to pan" },
+          ]}
+        />
+      ),
+    });
   }, [navigation, room.title]);
 
   // compass

@@ -85,6 +85,17 @@ const styles = StyleSheet.create({
     bottom: 40,
     alignItems: "center",
   },
+
+  helpBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.4)",
+    justifyContent: "center",
+    padding: 24,
+  },
+
+  helpBox: { backgroundColor: colors.card, borderRadius: 12, padding: 20, gap: 4 },
+  helpRow: { paddingVertical: 6 },
+
   button: {
     paddingVertical: 10,
     paddingHorizontal: 14,
@@ -110,7 +121,7 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
-  smallButton: {marginBottom: 0, paddingVertical: 6, paddingHorizontal: 12},
+  smallButton: { marginBottom: 0, paddingVertical: 6, paddingHorizontal: 12 },
   buttonText: { color: "white", fontWeight: "600" },
   secondaryButtonText: { color: colors.text },
 
