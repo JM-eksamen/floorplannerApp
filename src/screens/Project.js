@@ -9,69 +9,40 @@ import {
   Keyboard,
   KeyboardAvoidingView,
 } from "react-native";
-import { collection, addDoc, onSnapshot, updateDoc, doc, deleteDoc, getDocs } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated from "react-native-reanimated";
-import { db } from "../firebase.js";
 import Svg, { Rect } from "react-native-svg";
 import DrawRoom from "../components/RoomShape.js";
 import useDrag from "../hooks/useDrag.js";
 import useZoom from "../hooks/useZoom.js";
+import useRooms, { deleteRoom } from "../hooks/useRoom.js";
 import styles, { colors } from "../styling/styles.js";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 export default function Project({ route, navigation }) {
   const { project } = route.params;
+  const { rooms, addRoom, moveRoom } = useRooms(project.id);
 
   const [title, setTitle] = useState("");
   const [width, setWidth] = useState("");
   const [height, setHeight] = useState("");
-  const [rooms, setRooms] = useState([]);
   const [panelOpen, setPanelOpen] = useState(false);
 
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const scale = 0.5;
 
-  const roomsRef = collection(db, "projects", project.id, "rooms");
-
-  useEffect(() => {
-    const unsubscribe = onSnapshot(roomsRef, (snap) => {
-      setRooms(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-    });
-    return unsubscribe;
-  }, []);
-
   useEffect(() => {
     navigation.setOptions({ title: project.title });
   }, [navigation, project.title]);
 
-  async function addRoom() {
+  async function saveRoom() {
     Keyboard.dismiss();
-    const x = Math.max(0, ...rooms.map((r) => r.x + r.width));
-
-    await addDoc(roomsRef, {
-      title: title,
-      width: Number(width),
-      height: Number(height),
-      x: x,
-      y: 0,
-    });
+    await addRoom(title, width, height);
     setTitle("");
     setWidth("");
     setHeight("");
-    setPanelOpen("");
-  }
-
-  async function deleteRoom(room) {
-    const furnitureRef = collection(db, "projects", project.id, "rooms", room.id, "furniture");
-    const furniture = await getDocs(furnitureRef);
-
-    for (const f of furniture.docs) {
-      await deleteDoc(f.ref);
-    }
-    await deleteDoc(doc(roomsRef, room.id));
+    setPanelOpen(false);
   }
 
   const longPressRoom = Gesture.LongPress()
@@ -82,7 +53,7 @@ export default function Project({ route, navigation }) {
 
       Alert.alert("Delete " + room.title + "?", "", [
         { text: "Cancel", style: "cancel" },
-        { text: "Delete", style: "destructive", onPress: () => deleteRoom(room) },
+        { text: "Delete", style: "destructive", onPress: () => deleteRoom(project.id, room.id) },
       ]);
     });
 
@@ -100,9 +71,7 @@ export default function Project({ route, navigation }) {
     const newX = Math.round(room.x + dx / scale);
     const newY = Math.round(room.y + dy / scale);
 
-    setRooms((prev) => prev.map((r) => (r.id === room.id ? { ...r, x: newX, y: newY } : r)));
-
-    await updateDoc(doc(roomsRef, room.id), { x: newX, y: newY });
+    await moveRoom(room, newX, newY);
   }
 
   const { pinch, zoomStyle, startPan, movePan } = useZoom(screenWidth, screenHeight);
@@ -204,14 +173,13 @@ export default function Project({ route, navigation }) {
               />
             </View>
           </View>
-          <Pressable style={[styles.button, styles.primaryButton]} onPress={addRoom}>
+          <Pressable style={[styles.button, styles.primaryButton]} onPress={saveRoom}>
             <Text style={styles.buttonText}>Save room</Text>
           </Pressable>
         </View>
       ) : (
         <View style={styles.floatingBar}>
           <Pressable style={styles.pillButton} onPress={() => setPanelOpen(true)}>
-            <MaterialCommunityIcons size={20} color="white" />
             <Text style={styles.buttonText}>+ Add room</Text>
           </Pressable>
         </View>

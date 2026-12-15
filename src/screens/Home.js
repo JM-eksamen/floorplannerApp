@@ -1,14 +1,15 @@
 import { useState, useEffect } from "react";
 import { View, ScrollView, Text, TextInput, Pressable, Modal, Keyboard, Alert } from "react-native";
-import { collection, addDoc, updateDoc, deleteDoc, doc, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, db } from "../firebase.js";
+import { auth } from "../firebase.js";
 import { logout } from "./Auth.js";
 import styles from "../styling/styles.js";
+import useProjects from "../hooks/useProjects.js";
 
 export default function Home({ navigation }) {
   const [user, setUser] = useState(null);
-  const [projects, setProjects] = useState([]);
+  const { projects, addProject, updateProjectTitle, deleteProject } = useProjects(user);
+
   const [title, setTitle] = useState("");
   const [updatedTitle, setUpdatedtitle] = useState("");
   const [modalVisible, setModalVisible] = useState(false);
@@ -21,18 +22,6 @@ export default function Home({ navigation }) {
 
     return unsubscribe;
   }, []);
-
-  useEffect(() => {
-    if (!user) {
-      setProjects([]);
-      return;
-    }
-    const q = query(collection(db, "projects"), where("ownerId", "==", user.uid));
-    const unsubscribe = onSnapshot(q, (snap) => {
-      setProjects(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-    });
-    return unsubscribe;
-  }, [user]);
 
   useEffect(() => {
     navigation.setOptions({
@@ -53,43 +42,22 @@ export default function Home({ navigation }) {
     });
   }, [user, navigation]);
 
-  async function addProject() {
+  async function saveProject() {
     Keyboard.dismiss();
     if (!title.trim()) return;
 
-    await addDoc(collection(db, "projects"), {
-      title: title,
-      ownerId: user.uid,
-    });
+    await addProject(title);
     setTitle("");
   }
 
   async function updateTitle(projectId) {
     if (!updatedTitle.trim()) return;
 
-    await updateDoc(doc(db, "projects", projectId), {
-      title: updatedTitle.trim(),
-    });
+    await updateProjectTitle(projectId, updatedTitle);
 
     setUpdatedtitle("");
     setModalVisible(false);
     setSelectedProject(null);
-  }
-
-  async function deleteProject(projectId) {
-    const roomsRef = collection(db, "projects", projectId, "rooms");
-    const rooms = await getDocs(roomsRef);
-
-    for (const room of rooms.docs) {
-      const furnitureRef = collection(db, "projects", projectId, "rooms", room.id, "furniture");
-      const furniture = await getDocs(furnitureRef);
-
-      for (const f of furniture.docs) {
-        await deleteDoc(f.ref);
-      }
-      await deleteDoc(room.ref);
-    }
-    await deleteDoc(doc(db, "projects", projectId));
   }
 
   return (
@@ -103,7 +71,7 @@ export default function Home({ navigation }) {
             onChangeText={setTitle}
             style={styles.input}
           />
-          <Pressable style={[styles.button, styles.primaryButton]} onPress={addProject}>
+          <Pressable style={[styles.button, styles.primaryButton]} onPress={saveProject}>
             <Text style={styles.buttonText}>Save project</Text>
           </Pressable>
         </>

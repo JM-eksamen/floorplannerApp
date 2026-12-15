@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   View,
   TextInput,
@@ -8,12 +8,9 @@ import {
   Alert,
   KeyboardAvoidingView,
   Keyboard,
-  ScrollView,
 } from "react-native";
 import { doc, updateDoc } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import { Accelerometer } from "expo-sensors";
-import { useFocusEffect } from "@react-navigation/native";
 import Animated from "react-native-reanimated";
 import { db } from "../firebase.js";
 import Svg, { Rect } from "react-native-svg";
@@ -22,9 +19,11 @@ import { isDoor } from "../supportFunctions.js";
 import useDrag from "../hooks/useDrag.js";
 import useZoom from "../hooks/useZoom.js";
 import useFurniture from "../hooks/useFurniture.js";
-import DrawFurniture from "../components/Furniture.js";
+import useShake from "../hooks/useShake.js";
+import DrawFurniture, { FurnitureCatalog } from "../components/Furniture.js";
 import DrawDoor from "../components/DoorShape.js";
 import DrawRoomWalls from "../components/RoomWalls.js";
+import TabBar from "../components/TabBar.js";
 import styles, { colors } from "../styling/styles.js";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 
@@ -72,32 +71,22 @@ export default function Room({ route, navigation }) {
 
   const alertOpen = useRef(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      Accelerometer.setUpdateInterval(100);
-
-      const subscription = Accelerometer.addListener(({ x: ax, y: ay, z: az }) => {
-        const force = Math.sqrt(ax * ax + ay * ay + az * az);
-        if (force < 1.8 || alertOpen.current || furniture.length === 0) return;
-
-        alertOpen.current = true;
-        Alert.alert("Delete all furniture?", "no regrets YOLO", [
-          { text: "Cancel", style: "cancel", onPress: () => (alertOpen.current = false) },
-          {
-            text: "Delete All",
-            style: "destructive",
-            onPress: () => {
-              alertOpen.current = false;
-              setTapped(null);
-              deleteAllFurniture();
-            },
-          },
-        ]);
-      });
-
-      return () => subscription.remove();
-    }, [furniture]),
-  );
+  useShake(() => {
+    if (alertOpen.current || furniture.length === 0) return;
+    alertOpen.current = true;
+    Alert.alert("Delete all furniture?", "no regrets YOLO", [
+      { text: "Cancel", style: "cancel", onPress: () => (alertOpen.current = false) },
+      {
+        text: "Delete All",
+        style: "destructive",
+        onPress: () => {
+          alertOpen.current = false;
+          setTapped(null);
+          deleteAllFurniture();
+        },
+      },
+    ]);
+  });
 
   const longPressFurniture = Gesture.LongPress()
     .runOnJS(true)
@@ -224,7 +213,7 @@ export default function Room({ route, navigation }) {
                 <DrawDoor key={f.id} furniture={f} x={x} y={y} scale={scale} />
               ))}
 
-              {selected && (
+              {selected && !dragged && (
                 <Rect
                   x={x + selected.x * scale - 4}
                   y={y + selected.y * scale - 4}
@@ -340,44 +329,11 @@ export default function Room({ route, navigation }) {
                   <Text style={styles.headerButton}>Close</Text>
                 </Pressable>
               </View>
-
-              <ScrollView style={styles.catalog}>
-                <View style={styles.catalogGrid}>
-                  {shownPresets.map((p) => {
-                    const previewScale = 30 / Math.max(p.width, p.height);
-
-                    return (
-                      <Pressable key={p.name} style={styles.presetCard} onPress={() => addFurniture(p)}>
-                        <View style={styles.presetShapeBox}>
-                          <View
-                            style={[
-                              styles.presetShape,
-                              { width: p.width * previewScale, height: p.height * previewScale },
-                            ]}
-                          />
-                        </View>
-                        <Text style={styles.presetName}>{p.name}</Text>
-                        <Text style={styles.presetSize}>
-                          {p.width} × {p.height} cm
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </ScrollView>
+              <FurnitureCatalog presets={shownPresets} onAdd={addFurniture} />
             </View>
           )}
 
-          <View style={styles.tabBar}>
-            <TabButton
-              icon="sofa"
-              label="Furniture"
-              active={tab === "furniture"}
-              onPress={() => openTab("furniture")}
-            />
-            <TabButton icon="door" label="Doors" active={tab === "doors"} onPress={() => openTab("doors")} />
-            <TabButton icon="white-balance-sunny" label="Sun" active={tab === "sun"} onPress={() => openTab("sun")} />
-          </View>
+          <TabBar tab={tab} onChange={openTab} />
         </View>
       ) : (
         <View style={styles.floatingBar}>
@@ -389,17 +345,6 @@ export default function Room({ route, navigation }) {
         </View>
       )}
     </KeyboardAvoidingView>
-  );
-}
-
-function TabButton({ icon, label, active, onPress }) {
-  const color = active ? colors.primary : colors.muted;
-
-  return (
-    <Pressable style={styles.tab} onPress={onPress}>
-      <MaterialCommunityIcons name={icon} size={24} color={color} />
-      <Text style={[styles.tabText, { color }]}>{label}</Text>
-    </Pressable>
   );
 }
 

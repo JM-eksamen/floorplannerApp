@@ -1,5 +1,6 @@
+import { View, Text, Pressable, ScrollView } from "react-native";
 import { Rect, G, Text as SvgText } from "react-native-svg";
-import {colors} from "../styling/styles.js";
+import styles, { colors } from "../styling/styles.js";
 
 export default function DrawFurniture({ pieces, x, y, scale }) {
   return (
@@ -34,5 +35,31 @@ export default function DrawFurniture({ pieces, x, y, scale }) {
         );
       })}
     </>
+  );
+}
+
+export function FurnitureCatalog({ presets, onAdd }) {
+  return (
+    <ScrollView style={styles.catalog}>
+      <View style={styles.catalogGrid}>
+        {presets.map((p) => {
+          const previewScale = 30 / Math.max(p.width, p.height);
+
+          return (
+            <Pressable key={p.name} style={styles.presetCard} onPress={() => onAdd(p)}>
+              <View style={styles.presetShapeBox}>
+                <View
+                  style={[styles.presetShape, { width: p.width * previewScale, height: p.height * previewScale }]}
+                />
+              </View>
+              <Text style={styles.presetName}>{p.name}</Text>
+              <Text style={styles.presetSize}>
+                {p.width} × {p.height} cm
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </ScrollView>
   );
 }

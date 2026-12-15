@@ -50,7 +50,7 @@ export default function Compass({ north, onChange }) {
           </View>
         </>
       )}
-      <Pressable style={[styles.button, styles.secondaryButton, styles.compassButton]} onPress={readCompass} >
+      <Pressable style={[styles.button, styles.secondaryButton, styles.compassButton]} onPress={readCompass}>
         <Text style={[styles.buttonText, styles.secondaryButtonText]}>Set north</Text>
       </Pressable>
     </View>
@@ -61,7 +61,7 @@ export default function Compass({ north, onChange }) {
 function ColorInfo({ color, label }) {
   return (
     <View style={styles.colorInfoItem}>
-      <View style={styles.colorInfoSwatch} />
+      <View style={[styles.colorInfoSwatch, { backgroundColor: color }]} />
       <Text style={styles.colorInfoText}>{label}</Text>
     </View>
   );
