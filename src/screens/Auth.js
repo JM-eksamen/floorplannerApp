@@ -2,10 +2,7 @@ import { useState, useEffect } from "react";
 import { View, Text, TextInput, Pressable } from "react-native";
 import { onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "firebase/auth";
 import { auth } from "../firebase.js";
-
-const field = { borderWidth: 1, borderColor: "#cbd5e1", borderRadius: 6, padding: 8, marginBottom: 8 };
-const button = { backgroundColor: "#e2e8f0", padding: 8, marginBottom: 8 };
-const red = { color: "#b91c1c", marginBottom: 8 };
+import styles from "../styling/styles.js";
 
 export async function logout() {
   await signOut(auth);
@@ -61,34 +58,32 @@ export default function Auth({ navigation }) {
   }
 
   return (
-    <View testID="root">
-      <Text testID="error" style={red}>
+    <View style={[styles.screen, styles.padded]}>
+      <Text style={styles.error}>
         {error}
       </Text>
       {!user && (
-        <View>
+        <View style={styles.card}>
           <TextInput
-            testID="emailfield"
             keyboardType="email-address"
             placeholder="E-mail"
-            style={field}
+            style={styles.input}
             value={email}
             onChangeText={setEmail}
             autoCapitalize="none"
           />
           <TextInput
-            testID="passwordfield"
             placeholder="Password"
-            style={field}
+            style={styles.input}
             value={password}
             onChangeText={setPassword}
             secureTextEntry
           />
-          <Pressable role="button" style={button} testID="login" onPress={login}>
-            <Text>Log in</Text>
+          <Pressable role="button" style={[styles.button, styles.primaryButton]} onPress={login}>
+            <Text style={styles.buttonText}>Log in</Text>
           </Pressable>
-          <Pressable role="button" style={button} testID="signup" onPress={signUp}>
-            <Text>Sign up</Text>
+          <Pressable role="button" style={[styles.button, styles.secondaryButton]} onPress={signUp}>
+            <Text style={styles.secondaryButtonText}>Sign up</Text>
           </Pressable>
         </View>
       )}

@@ -49,7 +49,6 @@ export default function useFurniture(projectId, roomId) {
   async function deleteAllFurniture() {
     const batch = writeBatch(db);
     furniture.forEach((f) => batch.delete(doc(furnitureRef, f.id)));
-    setTapped(null);
     await batch.commit();
   }
 

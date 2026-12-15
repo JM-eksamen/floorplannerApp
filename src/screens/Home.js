@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { View, ScrollView, Text, TextInput, Pressable, Button, Modal, Keyboard, Alert } from "react-native";
+import { View, ScrollView, Text, TextInput, Pressable, Modal, Keyboard, Alert } from "react-native";
 import { collection, addDoc, updateDoc, deleteDoc, doc, getDocs, onSnapshot, query, where } from "firebase/firestore";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth, db } from "../firebase.js";
-import { logout } from "./Auth.js"
+import { logout } from "./Auth.js";
+import styles from "../styling/styles.js";
 
 export default function Home({ navigation }) {
   const [user, setUser] = useState(null);
@@ -42,11 +43,11 @@ export default function Home({ navigation }) {
               (await logout(), navigation.navigate("Login"));
             }}
           >
-            <Text>Logout</Text>
+            <Text style={styles.headerButton}>Logout</Text>
           </Pressable>
         ) : (
           <Pressable onPress={() => navigation.navigate("Login")}>
-            <Text>Login</Text>
+            <Text style={styles.headerButton}>Login</Text>
           </Pressable>
         ),
     });
@@ -92,85 +93,78 @@ export default function Home({ navigation }) {
   }
 
   return (
-    <View
-      style={{
-        flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
-        paddingTop: 50,
-      }}
-    >
-      <TextInput
-        placeholder="Name your project"
-        placeholderTextColor="gray"
-        value={title}
-        onChangeText={setTitle}
-        style={{
-          borderWidth: 1,
-          borderColor: "gray",
-          padding: 10,
-          marginBottom: 15,
-          borderRadius: 5,
-        }}
-      />
-      <Button title="save project" onPress={addProject} />
+    <View style={[styles.screen, styles.padded]}>
+      {user ? (
+        <>
+          <TextInput
+            placeholder="Name your project"
+            placeholderTextColor="gray"
+            value={title}
+            onChangeText={setTitle}
+            style={styles.input}
+          />
+          <Pressable style={[styles.button, styles.primaryButton]} onPress={addProject}>
+            <Text style={styles.buttonText}>Save project</Text>
+          </Pressable>
+        </>
+      ) : (
+        <Text style={styles.loggedOut}>Log in to create and save projects</Text>
+      )}
 
       <ScrollView>
         {projects.map((project) => (
-          <Pressable key={project.id} onPress={() => navigation.navigate("Project", { project })}>
-            <Text>{project.title}</Text>
-            <Button
-              title="Delete"
-              onPress={() =>
-                Alert.alert("Delete " + project.title + "?", "", [
-                  { text: "Cancel", style: "cancel" },
-                  { text: "Delete", style: "destructive", onPress: () => deleteProject(project.id) },
-                ])
-              }
-            />
-            <Button
-              title="Rename Project"
-              onPress={() => {
-                setSelectedProject(project);
-                setUpdatedtitle(project.title);
-                setModalVisible(true);
-              }}
-            />
+          <Pressable key={project.id} style={styles.card} onPress={() => navigation.navigate("Project", { project })}>
+            <Text style={[styles.title, styles.projectTitle]}>{project.title}</Text>
+            <View style={styles.row}>
+              <Pressable
+                style={[styles.button, styles.dangerButton]}
+                onPress={() =>
+                  Alert.alert("Delete " + project.title + "?", "", [
+                    { text: "Cancel", style: "cancel" },
+                    { text: "Delete", style: "destructive", onPress: () => deleteProject(project.id) },
+                  ])
+                }
+              >
+                <Text style={styles.buttonText}>Delete</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.button, styles.secondaryButton]}
+                onPress={() => {
+                  setSelectedProject(project);
+                  setUpdatedtitle(project.title);
+                  setModalVisible(true);
+                }}
+              >
+                <Text style={[styles.buttonText, styles.secondaryButtonText]}>Rename</Text>
+              </Pressable>
+            </View>
           </Pressable>
         ))}
       </ScrollView>
+
       <Modal visible={modalVisible} onRequestClose={() => setModalVisible(false)} animationType="slide">
-        <View
-          style={{
-            flex: 1,
-            justifyContent: "top",
-            alignItems: "top",
-            paddingTop: 50,
-          }}
-        >
+        <View style={[styles.screen, styles.padded, styles.modal]}>
           <TextInput
             placeholder="New project name"
             value={updatedTitle}
             onChangeText={setUpdatedtitle}
-            style={{
-              borderWidth: 1,
-              borderColor: "gray",
-              padding: 10,
-              marginBottom: 15,
-              borderRadius: 5,
-            }}
+            style={styles.input}
           />
 
-          <Button title="Save" onPress={() => updateTitle(selectedProject.id)} />
+          <Pressable style={[styles.button, styles.primaryButton]} onPress={() => updateTitle(selectedProject.id)}>
+            <Text style={styles.buttonText}>Save</Text>
+          </Pressable>
 
-          <Button
-            title="Cancel"
+          <Pressable
+            style={[styles.button, styles.secondaryButton]}
             onPress={() => {
               setModalVisible(false);
               setSelectedProject(null);
               setUpdatedtitle("");
             }}
-          />
+          >
+            <Text style={[styles.buttonText, styles.secondaryButtonText]}>Cancel</Text>
+          </Pressable>
         </View>
       </Modal>
     </View>

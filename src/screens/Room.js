@@ -12,7 +12,7 @@ import { isDoor } from "../supportFunctions.js";
 import useDrag from "../hooks/useDrag.js";
 import useZoom from "../hooks/useZoom.js";
 import useFurniture from "../hooks/useFurniture.js";
-import DrawFurniture from "../components/FurnitureShape.js";
+import DrawFurniture from "../components/Furniture.js";
 import DrawDoor from "../components/DoorShape.js";
 import DrawRoomWalls from "../components/RoomWalls.js";
 
