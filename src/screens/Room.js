@@ -1,5 +1,15 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { View, TextInput, Button, useWindowDimensions, Alert } from "react-native";
+import {
+  View,
+  TextInput,
+  Text,
+  Pressable,
+  useWindowDimensions,
+  Alert,
+  KeyboardAvoidingView,
+  Keyboard,
+  ScrollView,
+} from "react-native";
 import { doc, updateDoc } from "firebase/firestore";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { Accelerometer } from "expo-sensors";
@@ -15,6 +25,8 @@ import useFurniture from "../hooks/useFurniture.js";
 import DrawFurniture from "../components/Furniture.js";
 import DrawDoor from "../components/DoorShape.js";
 import DrawRoomWalls from "../components/RoomWalls.js";
+import styles, { colors } from "../styling/styles.js";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
@@ -27,8 +39,10 @@ export default function Room({ route, navigation }) {
   const roomWidth = room.width * scale;
   const roomHeight = room.height * scale;
 
+  const [canvasHeight, setCanvasHeight] = useState(screenHeight);
+
   const x = (screenWidth - roomWidth) / 2;
-  const y = (screenHeight - roomHeight) / 2;
+  const y = (canvasHeight - roomHeight) / 2;
 
   useEffect(() => {
     navigation.setOptions({ title: room.title });
@@ -52,6 +66,8 @@ export default function Room({ route, navigation }) {
   const [updatedWidth, setUpdatedWidth] = useState("");
   const [updatedHeight, setUpdatedHeight] = useState("");
   const [rotating, setRotating] = useState(false);
+
+  const [tab, setTab] = useState("furniture");
 
   const alertOpen = useRef(false);
 
@@ -156,6 +172,7 @@ export default function Room({ route, navigation }) {
   const tapFurniture = Gesture.Tap()
     .runOnJS(true)
     .onEnd((e, success) => {
+      Keyboard.dismiss();
       if (!success) return;
 
       const furniture = findFurnitureAt(e.x, e.y);
@@ -174,53 +191,177 @@ export default function Room({ route, navigation }) {
   const doors = notDragged.filter((f) => isDoor(f));
   const pieces = notDragged.filter((f) => !isDoor(f));
 
+  function openTab(name) {
+    setTapped(null);
+    setTab(name);
+  }
+
+  const selected = tapped ? furniture.find((f) => f.id === tapped.id) : null;
+
+  const shownPresets = presets.filter((p) => (tab === "doors" ? isDoor(p) : !isDoor(p)));
+
   return (
-    <View style={{ flex: 1 }}>
-      <GestureDetector gesture={gestures}>
-        <Animated.View style={zoomStyle}>
-          <Svg width={screenWidth} height={screenHeight}>
-            <DrawRoomWalls room={room} x={x} y={y} scale={scale} north={north} />
+    <KeyboardAvoidingView style={styles.screen} behavior="padding" keyboardVerticalOffset={100}>
+      <View style={styles.canvas} onLayout={(event) => setCanvasHeight(event.nativeEvent.layout.height)}>
+        <GestureDetector gesture={gestures}>
+          <Animated.View style={zoomStyle}>
+            <Svg width={screenWidth} height={screenHeight}>
+              <DrawRoomWalls room={room} x={x} y={y} scale={scale} north={north} />
 
-            <DrawFurniture pieces={pieces} x={x} y={y} scale={scale} />
+              <DrawFurniture pieces={pieces} x={x} y={y} scale={scale} />
 
-            {doors.map((f) => (
-              <DrawDoor key={f.id} furniture={f} x={x} y={y} scale={scale} />
-            ))}
+              {doors.map((f) => (
+                <DrawDoor key={f.id} furniture={f} x={x} y={y} scale={scale} />
+              ))}
 
-            {dragged && (
-              <AnimatedRect
-                width={dragged.width * scale}
-                height={dragged.height * scale}
-                fill="#9ecbff"
-                stroke="black"
-                strokeWidth={1}
-                animatedProps={draggedProps}
-              />
-            )}
-          </Svg>
-        </Animated.View>
-      </GestureDetector>
-      <View
-        style={{
-          position: "absolute",
-          top: 10,
-        }}
-      >
-        {presets.map((p) => (
-          <Button key={p.name} title={p.name} onPress={() => addFurniture(p)} />
-        ))}
+              {selected && (
+                <Rect
+                  x={x + selected.x * scale - 4}
+                  y={y + selected.y * scale - 4}
+                  width={selected.width * scale + 8}
+                  height={selected.height * scale + 8}
+                  fill="none"
+                  stroke={colors.primary}
+                  strokeWidth={1.5}
+                  strokeDasharray="5,3"
+                />
+              )}
+
+              {dragged && (
+                <AnimatedRect
+                  width={dragged.width * scale}
+                  height={dragged.height * scale}
+                  fill={colors.dragging}
+                  stroke="black"
+                  strokeWidth={1}
+                  animatedProps={draggedProps}
+                />
+              )}
+            </Svg>
+          </Animated.View>
+        </GestureDetector>
       </View>
-      {tapped && (
-        <View style={{ position: "absolute", top: 50, left: 20, right: 20, backgroundColor: "white", padding: 10 }}>
-          <TextInput value={updatedName} onChangeText={setUpdatedName} />
-          <TextInput value={updatedWidth} onChangeText={setUpdatedWidth} keyboardType="numeric" />
-          <TextInput value={updatedHeight} onChangeText={setUpdatedHeight} keyboardType="numeric" />
-          <Button title="save changes" onPress={() => updateFurniture(tapped.id)}></Button>
-          <Button title="cancel" onPress={() => setTapped(null)}></Button>
-          <Button title="Rotate 90°" disabled={rotating} onPress={() => rotateFurniture(tapped)}></Button>
+
+      <View style={styles.bottomPanel}>
+        {tapped ? (
+          <View>
+            <View style={styles.panelHeader}>
+              <Text style={styles.title}>{tapped.name}</Text>
+              <Pressable onPress={() => setTapped(null)}>
+                <Text style={styles.headerButton}>Close</Text>
+              </Pressable>
+            </View>
+
+            <Text style={styles.label}>Name</Text>
+            <TextInput style={styles.input} value={updatedName} onChangeText={setUpdatedName} />
+
+            <View style={styles.row}>
+              <View style={styles.half}>
+                <Text style={styles.label}>Width (cm)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={updatedWidth}
+                  onChangeText={setUpdatedWidth}
+                  keyboardType="numeric"
+                />
+              </View>
+              <View style={styles.half}>
+                <Text style={styles.label}>Depth (cm)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={updatedHeight}
+                  onChangeText={setUpdatedHeight}
+                  keyboardType="numeric"
+                />
+              </View>
+            </View>
+
+            <View style={styles.row}>
+              <Pressable
+                style={[styles.button, styles.primaryButton, styles.half]}
+                onPress={() => updateFurniture(tapped.id)}
+              >
+                <Text style={styles.buttonText}>Update</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.button, styles.secondaryButton, styles.half, rotating && styles.fadedButton]}
+                disabled={rotating}
+                onPress={() => rotateFurniture(tapped)}
+              >
+                <Text style={[styles.buttonText, styles.secondaryButtonText]}>Rotate 90°</Text>
+              </Pressable>
+            </View>
+
+            <Pressable
+              style={[styles.button, styles.dangerButton]}
+              onPress={() =>
+                Alert.alert("Delete " + tapped.name + "?", "", [
+                  { text: "Cancel", style: "cancel" },
+                  {
+                    text: "Delete",
+                    style: "destructive",
+                    onPress: () => {
+                      deleteFurniture(tapped);
+                      setTapped(null);
+                    },
+                  },
+                ])
+              }
+            >
+              <Text style={styles.dangerButtonText}>Delete</Text>
+            </Pressable>
+          </View>
+        ) : tab === "sun" ? (
+          <Compass north={north} onChange={saveNorth} />
+        ) : (
+          <View>
+            <View style={styles.panelHeader}>
+              <Text style={styles.title}>{tab === "doors" ? "Add door" : "Add furniture"}</Text>
+            </View>
+
+            <ScrollView style={styles.catalog}>
+              <View style={styles.catalogGrid}>
+                {shownPresets.map((p) => {
+                  const previewScale = 30 / Math.max(p.width, p.height);
+
+                  return (
+                    <Pressable key={p.name} style={styles.presetCard} onPress={() => onAdd(p)}>
+                      <View style={styles.presetShapeBox}>
+                        <View
+                          style={[
+                            styles.presetShape,
+                            { width: p.width * previewScale, height: p.height * previewScale },
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.presetName}>{p.name}</Text>
+                      <Text style={styles.presetSize}>
+                        {p.width} × {p.height} cm
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          </View>
+        )}
+        <View style={styles.tabBar}>
+          <TabButton icon="sofa" label="Furniture" active={tab === "furniture"} onPress={() => openTab("furniture")} />
+          <TabButton icon="door" label="Doors" active={tab === "doors"} onPress={() => openTab("doors")} />
+          <TabButton icon="white-balance-sunny" label="Sun" active={tab === "sun"} onPress={() => openTab("sun")} />
         </View>
-      )}
-      <Compass north={north} onChange={saveNorth} />
-    </View>
+      </View>
+    </KeyboardAvoidingView>
+  );
+}
+
+function TabButton({ icon, label, active, onPress }) {
+  const color = active ? colors.primary : colors.muted;
+
+  return (
+    <Pressable style={styles.tab} onPress={onPress}>
+      <MaterialCommunityIcons name={icon} size={24} color={color} />
+      <Text style={[styles.tabText, { color }]}>{label}</Text>
+    </Pressable>
   );
 }

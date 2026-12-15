@@ -1,6 +1,7 @@
-import { View, Text, Button, Alert } from "react-native";
+import { View, Text, Pressable, Alert } from "react-native";
 import * as Location from "expo-location";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import styles from "../styling/styles.js";
 
 export function wallColor(north, offset) {
   const d = (north + offset) % 360;
@@ -31,7 +32,7 @@ export default function Compass({ north, onChange }) {
   }
 
   return (
-    <View style={{ position: "absolute", bottom: 40, left: 20, right: 20, alignItems: "center" }}>
+    <View style={styles.compass}>
       {north !== null && (
         <>
           <MaterialCommunityIcons
@@ -49,7 +50,9 @@ export default function Compass({ north, onChange }) {
           </View>
         </>
       )}
-      <Button title="Set north" onPress={readCompass} />
+      <Pressable style={[styles.button, styles.secondaryButton, styles.compassButton]} onPress={readCompass} >
+        <Text style={[styles.buttonText, styles.secondaryButtonText]}>Set north</Text>
+      </Pressable>
     </View>
   );
 }

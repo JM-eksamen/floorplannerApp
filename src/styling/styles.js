@@ -86,7 +86,8 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   primaryButton: { backgroundColor: colors.primary },
-  dangerButton: { backgroundColor: colors.danger },
+  dangerButton: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.danger },
+  dangerButtonText: { color: colors.danger, fontWeight: "600" },
   secondaryButton: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border },
   fadedButton: { opacity: 0.5 },
   buttonText: { color: "white", fontWeight: "600" },
@@ -101,6 +102,37 @@ const styles = StyleSheet.create({
   // Project
   half: { flex: 1 },
   canvas: { flex: 1, overflow: "hidden" },
+
+  // Room
+  catalog: { maxHeight: 260 },
+  catalogGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  presetCard: {
+    width: "31%",
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    paddingVertical: 8,
+    alignItems: "center",
+  },
+  presetShapeBox: {
+    height: 32,
+    justifyContent: "center",
+  },
+  presetShape: { backgroundColor: colors.furniture, borderWidth: 1, borderColor: colors.text },
+  presetName: { fontSize: 13, fontWeight: "600", color: colors.text, marginTop: 4 },
+  presetSize: { fontSize: 11, color: colors.muted },
+  tabBar: { flexDirection: "row", borderTopWidth: 1, borderTopColor: colors.border, marginTop: 12, paddingTop: 6 },
+  tab: { flex: 1, alignItems: "center", paddingVertical: 4 },
+  tabText: { fontSize: 12, marginTop: 2 },
+
+  // Compass
+  compass: { alignItems: "center" },
+  compassButton: { aligntSelf: "stretch", marginTop: 8 },
+  colorInfo: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginVertical: 6 },
+  colorInfoItem: { flexDirection: "row", alignItems: "center", marginHorizontal: 6, marginVertical: 2 },
+  colorInfoSwatch: { width: 16, height: 6, marginRight: 4 },
+  colorInfoText: { fontSize: 12, color: colors.text },
 });
 
 export default styles;

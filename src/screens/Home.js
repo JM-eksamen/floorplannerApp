@@ -125,7 +125,7 @@ export default function Home({ navigation }) {
                   ])
                 }
               >
-                <Text style={styles.buttonText}>Delete</Text>
+                <Text style={styles.dangerButtonText}>Delete</Text>
               </Pressable>
               <Pressable
                 style={[styles.button, styles.secondaryButton]}
