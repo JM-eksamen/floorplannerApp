@@ -325,7 +325,7 @@ export default function Room({ route, navigation }) {
                   const previewScale = 30 / Math.max(p.width, p.height);
 
                   return (
-                    <Pressable key={p.name} style={styles.presetCard} onPress={() => onAdd(p)}>
+                    <Pressable key={p.name} style={styles.presetCard} onPress={() => addFurniture(p)}>
                       <View style={styles.presetShapeBox}>
                         <View
                           style={[
