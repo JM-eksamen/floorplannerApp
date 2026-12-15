@@ -1,6 +1,7 @@
-import { View, Text, Button, Alert } from "react-native";
+import { View, Text, Pressable, Alert } from "react-native";
 import * as Location from "expo-location";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import styles from "../styling/styles.js";
 
 export function wallColor(north, offset) {
   const d = (north + offset) % 360;
@@ -31,7 +32,7 @@ export default function Compass({ north, onChange }) {
   }
 
   return (
-    <View style={{ position: "absolute", bottom: 40, left: 20, right: 20, alignItems: "center" }}>
+    <View style={styles.compass}>
       {north !== null && (
         <>
           <MaterialCommunityIcons
@@ -41,7 +42,7 @@ export default function Compass({ north, onChange }) {
             style={{ transform: [{ rotate: -north + "deg" }] }}
           />
           <Text>North: {north}°</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginTop: 6 }}>
+          <View style={styles.colorInfo}>
             <ColorInfo color="orange" label="South: most sun" />
             <ColorInfo color="peachpuff" label="East: morning sun" />
             <ColorInfo color="tomato" label="West: evening sun" />
@@ -49,7 +50,9 @@ export default function Compass({ north, onChange }) {
           </View>
         </>
       )}
-      <Button title="Set north" onPress={readCompass} />
+      <Pressable style={[styles.button, styles.secondaryButton, styles.compassButton]} onPress={readCompass}>
+        <Text style={[styles.buttonText, styles.secondaryButtonText]}>Set north</Text>
+      </Pressable>
     </View>
   );
 }
@@ -57,9 +60,9 @@ export default function Compass({ north, onChange }) {
 // helper component
 function ColorInfo({ color, label }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: 6 }}>
-      <View style={{ width: 16, height: 6, backgroundColor: color, marginRight: 4 }} />
-      <Text style={{ fontSize: 12 }}>{label}</Text>
+    <View style={styles.colorInfoItem}>
+      <View style={[styles.colorInfoSwatch, { backgroundColor: color }]} />
+      <Text style={styles.colorInfoText}>{label}</Text>
     </View>
   );
 }

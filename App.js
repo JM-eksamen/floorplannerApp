@@ -1,10 +1,10 @@
 import { NavigationContainer } from "@react-navigation/native";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-import Home from "./home.js";
-import Auth from "./auth.js";
-import Project from "./projects.js";
-import Room from "./room.js";
+import Home from "./src/screens/Home.js";
+import Auth from "./src/screens/Auth.js";
+import Project from "./src/screens/Project.js";
+import Room from "./src/screens/Room.js";
 
 const Stack = createNativeStackNavigator();
 
