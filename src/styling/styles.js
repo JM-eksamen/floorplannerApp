@@ -146,6 +146,27 @@ const styles = StyleSheet.create({
   tab: { flex: 1, alignItems: "center", paddingVertical: 4 },
   tabText: { fontSize: 12, marginTop: 2 },
 
+  pill: {
+    flexDirection: "row",
+    backgroundColor: colors.card,
+    borderRadius: 28,
+    paddingVertical: 4,
+    paddingHorizontal: 6,
+    shadowColor: "#000",
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 4 },
+  },
+
+  pillItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+
+  pillText: { fontSize: 14, fontWeight: "600", color: colors.text },
+
   // Compass
   compass: { alignItems: "center" },
   compassButton: { alignSelf: "stretch", marginTop: 8 },

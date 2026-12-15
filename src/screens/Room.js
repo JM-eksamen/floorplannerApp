@@ -68,6 +68,7 @@ export default function Room({ route, navigation }) {
   const [rotating, setRotating] = useState(false);
 
   const [tab, setTab] = useState("furniture");
+  const [panelOpen, setPanelOpen] = useState(false);
 
   const alertOpen = useRef(false);
 
@@ -182,6 +183,9 @@ export default function Room({ route, navigation }) {
         setUpdatedName(furniture.name);
         setUpdatedWidth(String(furniture.width));
         setUpdatedHeight(String(furniture.height));
+      } else {
+        setTapped(null);
+        setPanelOpen(false);
       }
     });
 
@@ -194,6 +198,12 @@ export default function Room({ route, navigation }) {
   function openTab(name) {
     setTapped(null);
     setTab(name);
+    setPanelOpen(true);
+  }
+
+  function closePanel() {
+    setTapped(null);
+    setPanelOpen(false);
   }
 
   const selected = tapped ? furniture.find((f) => f.id === tapped.id) : null;
@@ -242,115 +252,142 @@ export default function Room({ route, navigation }) {
         </GestureDetector>
       </View>
 
-      <View style={styles.bottomPanel}>
-        {tapped ? (
-          <View>
-            <View style={styles.panelHeader}>
-              <Text style={styles.title}>{tapped.name}</Text>
-              <Pressable onPress={() => setTapped(null)}>
-                <Text style={styles.headerButton}>Close</Text>
-              </Pressable>
-            </View>
-
-            <Text style={styles.label}>Name</Text>
-            <TextInput style={styles.input} value={updatedName} onChangeText={setUpdatedName} />
-
-            <View style={styles.row}>
-              <View style={styles.half}>
-                <Text style={styles.label}>Width (cm)</Text>
-                <TextInput
-                  style={styles.input}
-                  value={updatedWidth}
-                  onChangeText={setUpdatedWidth}
-                  keyboardType="numeric"
-                />
+      {tapped || panelOpen ? (
+        <View style={styles.bottomPanel}>
+          {tapped ? (
+            <View>
+              <View style={styles.panelHeader}>
+                <Text style={styles.title}>{tapped.name}</Text>
+                <Pressable onPress={() => setTapped(null)}>
+                  <Text style={styles.headerButton}>Close</Text>
+                </Pressable>
               </View>
-              <View style={styles.half}>
-                <Text style={styles.label}>Depth (cm)</Text>
-                <TextInput
-                  style={styles.input}
-                  value={updatedHeight}
-                  onChangeText={setUpdatedHeight}
-                  keyboardType="numeric"
-                />
+
+              <Text style={styles.label}>Name</Text>
+              <TextInput style={styles.input} value={updatedName} onChangeText={setUpdatedName} />
+
+              <View style={styles.row}>
+                <View style={styles.half}>
+                  <Text style={styles.label}>Width (cm)</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={updatedWidth}
+                    onChangeText={setUpdatedWidth}
+                    keyboardType="numeric"
+                  />
+                </View>
+                <View style={styles.half}>
+                  <Text style={styles.label}>Depth (cm)</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={updatedHeight}
+                    onChangeText={setUpdatedHeight}
+                    keyboardType="numeric"
+                  />
+                </View>
               </View>
-            </View>
 
-            <View style={styles.row}>
-              <Pressable
-                style={[styles.button, styles.primaryButton, styles.half]}
-                onPress={() => updateFurniture(tapped.id)}
-              >
-                <Text style={styles.buttonText}>Update</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.button, styles.secondaryButton, styles.half, rotating && styles.fadedButton]}
-                disabled={rotating}
-                onPress={() => rotateFurniture(tapped)}
-              >
-                <Text style={[styles.buttonText, styles.secondaryButtonText]}>Rotate 90°</Text>
-              </Pressable>
-            </View>
+              <View style={styles.row}>
+                <Pressable
+                  style={[styles.button, styles.primaryButton, styles.half]}
+                  onPress={() => updateFurniture(tapped.id)}
+                >
+                  <Text style={styles.buttonText}>Update</Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.button, styles.secondaryButton, styles.half, rotating && styles.fadedButton]}
+                  disabled={rotating}
+                  onPress={() => rotateFurniture(tapped)}
+                >
+                  <Text style={[styles.buttonText, styles.secondaryButtonText]}>Rotate 90°</Text>
+                </Pressable>
+              </View>
 
-            <Pressable
-              style={[styles.button, styles.dangerButton]}
-              onPress={() =>
-                Alert.alert("Delete " + tapped.name + "?", "", [
-                  { text: "Cancel", style: "cancel" },
-                  {
-                    text: "Delete",
-                    style: "destructive",
-                    onPress: () => {
-                      deleteFurniture(tapped);
-                      setTapped(null);
+              <Pressable
+                style={[styles.button, styles.dangerButton]}
+                onPress={() =>
+                  Alert.alert("Delete " + tapped.name + "?", "", [
+                    { text: "Cancel", style: "cancel" },
+                    {
+                      text: "Delete",
+                      style: "destructive",
+                      onPress: () => {
+                        deleteFurniture(tapped);
+                        setTapped(null);
+                      },
                     },
-                  },
-                ])
-              }
-            >
-              <Text style={styles.dangerButtonText}>Delete</Text>
-            </Pressable>
-          </View>
-        ) : tab === "sun" ? (
-          <Compass north={north} onChange={saveNorth} />
-        ) : (
-          <View>
-            <View style={styles.panelHeader}>
-              <Text style={styles.title}>{tab === "doors" ? "Add door" : "Add furniture"}</Text>
+                  ])
+                }
+              >
+                <Text style={styles.dangerButtonText}>Delete</Text>
+              </Pressable>
             </View>
-
-            <ScrollView style={styles.catalog}>
-              <View style={styles.catalogGrid}>
-                {shownPresets.map((p) => {
-                  const previewScale = 30 / Math.max(p.width, p.height);
-
-                  return (
-                    <Pressable key={p.name} style={styles.presetCard} onPress={() => addFurniture(p)}>
-                      <View style={styles.presetShapeBox}>
-                        <View
-                          style={[
-                            styles.presetShape,
-                            { width: p.width * previewScale, height: p.height * previewScale },
-                          ]}
-                        />
-                      </View>
-                      <Text style={styles.presetName}>{p.name}</Text>
-                      <Text style={styles.presetSize}>
-                        {p.width} × {p.height} cm
-                      </Text>
-                    </Pressable>
-                  );
-                })}
+          ) : tab === "sun" ? (
+            <View>
+              <View style={styles.panelHeader}>
+                <Text style={styles.title}>Sunlight</Text>
+                <Pressable onPress={closePanel}>
+                  <Text style={styles.headerButton}>Close</Text>
+                </Pressable>
               </View>
-            </ScrollView>
+              <Compass north={north} onChange={saveNorth} />
+            </View>
+          ) : (
+            <View>
+              <View style={styles.panelHeader}>
+                <Text style={styles.title}>{tab === "doors" ? "Add door" : "Add furniture"}</Text>
+                <Pressable onPress={closePanel}>
+                  <Text style={styles.headerButton}>Close</Text>
+                </Pressable>
+              </View>
+
+              <ScrollView style={styles.catalog}>
+                <View style={styles.catalogGrid}>
+                  {shownPresets.map((p) => {
+                    const previewScale = 30 / Math.max(p.width, p.height);
+
+                    return (
+                      <Pressable key={p.name} style={styles.presetCard} onPress={() => addFurniture(p)}>
+                        <View style={styles.presetShapeBox}>
+                          <View
+                            style={[
+                              styles.presetShape,
+                              { width: p.width * previewScale, height: p.height * previewScale },
+                            ]}
+                          />
+                        </View>
+                        <Text style={styles.presetName}>{p.name}</Text>
+                        <Text style={styles.presetSize}>
+                          {p.width} × {p.height} cm
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </ScrollView>
+            </View>
+          )}
+
+          <View style={styles.tabBar}>
+            <TabButton
+              icon="sofa"
+              label="Furniture"
+              active={tab === "furniture"}
+              onPress={() => openTab("furniture")}
+            />
+            <TabButton icon="door" label="Doors" active={tab === "doors"} onPress={() => openTab("doors")} />
+            <TabButton icon="white-balance-sunny" label="Sun" active={tab === "sun"} onPress={() => openTab("sun")} />
           </View>
-        )}
-        <View style={styles.tabBar}>
-          <TabButton icon="sofa" label="Furniture" active={tab === "furniture"} onPress={() => openTab("furniture")} />
-          <TabButton icon="door" label="Doors" active={tab === "doors"} onPress={() => openTab("doors")} />
-          <TabButton icon="white-balance-sunny" label="Sun" active={tab === "sun"} onPress={() => openTab("sun")} />
         </View>
-      </View>
+      ) : (
+        <View style={styles.floatingBar}>
+          <View style={styles.pill}>
+            <PillButton icon="sofa" label="Furniture" onPress={() => openTab("furniture")} />
+            <PillButton icon="door" label="Doors" onPress={() => openTab("doors")} />
+            <PillButton icon="white-balance-sunny" label="Sun" onPress={() => openTab("sun")} />
+          </View>
+        </View>
+      )}
     </KeyboardAvoidingView>
   );
 }
@@ -362,6 +399,15 @@ function TabButton({ icon, label, active, onPress }) {
     <Pressable style={styles.tab} onPress={onPress}>
       <MaterialCommunityIcons name={icon} size={24} color={color} />
       <Text style={[styles.tabText, { color }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function PillButton({ icon, label, onPress }) {
+  return (
+    <Pressable style={styles.pillItem} onPress={onPress}>
+      <MaterialCommunityIcons name={icon} size={20} color={colors.text} />
+      <Text style={styles.pillText}>{label}</Text>
     </Pressable>
   );
 }

@@ -211,8 +211,8 @@ export default function Project({ route, navigation }) {
       ) : (
         <View style={styles.floatingBar}>
           <Pressable style={styles.pillButton} onPress={() => setPanelOpen(true)}>
-            <MaterialCommunityIcons name="plus" size={20} color="white" />
-            <Text style={styles.buttonText}>Add room</Text>
+            <MaterialCommunityIcons size={20} color="white" />
+            <Text style={styles.buttonText}>+ Add room</Text>
           </Pressable>
         </View>
       )}
