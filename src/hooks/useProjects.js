@@ -35,7 +35,7 @@ export default function useProjects(user) {
     const rooms = await getDocs(collection(db, "projects", projectId, "rooms"));
 
     for (const room of rooms.docs) {
-      await deleteDoc(projectId, room.id);
+      await deleteRoom(projectId, room.id);
     }
     await deleteDoc(doc(db, "projects", projectId));
   }

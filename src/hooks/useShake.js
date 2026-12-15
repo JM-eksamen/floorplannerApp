@@ -9,7 +9,7 @@ export default function useShake(onShake) {
 
       const subscription = Accelerometer.addListener(({ x: ax, y: ay, z: az }) => {
         const force = Math.sqrt(ax * ax + ay * ay + az * az);
-        if (force < 1.8 || alertOpen.current || furniture.length === 0) return;
+        if (force < 1.8 ) onShake();
       });
 
       return () => subscription.remove();
