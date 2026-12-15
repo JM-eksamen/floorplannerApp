@@ -1,4 +1,5 @@
 import { Rect, G, Text as SvgText } from "react-native-svg";
+import {colors} from "../styling/styles.js";
 
 export default function DrawFurniture({ pieces, x, y, scale }) {
   return (
@@ -10,7 +11,7 @@ export default function DrawFurniture({ pieces, x, y, scale }) {
           height={f.height * scale}
           x={x + f.x * scale}
           y={y + f.y * scale}
-          fill="burlywood"
+          fill={colors.furniture}
           stroke="black"
           strokeWidth={1}
         />

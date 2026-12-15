@@ -128,7 +128,7 @@ const styles = StyleSheet.create({
 
   // Compass
   compass: { alignItems: "center" },
-  compassButton: { aligntSelf: "stretch", marginTop: 8 },
+  compassButton: { alignSelf: "stretch", marginTop: 8 },
   colorInfo: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginVertical: 6 },
   colorInfoItem: { flexDirection: "row", alignItems: "center", marginHorizontal: 6, marginVertical: 2 },
   colorInfoSwatch: { width: 16, height: 6, marginRight: 4 },

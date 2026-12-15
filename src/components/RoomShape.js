@@ -1,4 +1,5 @@
 import { Rect, G, Text as SvgText } from "react-native-svg";
+import { colors } from "../styling/styles.js";
 
 export default function DrawRoom({ room, scale }) {
   const left = room.x * scale;
@@ -18,7 +19,7 @@ export default function DrawRoom({ room, scale }) {
         height={room.height * scale}
         x={room.x * scale}
         y={room.y * scale}
-        fill="lightgray"
+        fill={colors.room}
         stroke="black"
         strokeWidth={2}
       />

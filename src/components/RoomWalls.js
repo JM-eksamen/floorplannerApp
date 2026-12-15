@@ -1,5 +1,6 @@
 import { Rect, Line, Text as SvgText } from "react-native-svg";
 import { wallColor } from "./Compass.js";
+import { colors } from "../styling/styles.js";
 
 export default function DrawRoomWalls({ room, x, y, scale, north }) {
   const roomWidth = room.width * scale;
@@ -7,15 +8,7 @@ export default function DrawRoomWalls({ room, x, y, scale, north }) {
 
   return (
     <>
-      <Rect
-        width={roomWidth}
-        height={roomHeight}
-        x={x}
-        y={y}
-        fill="lightgray"
-        stroke="black"
-        strokeWidth={2}
-      ></Rect>
+      <Rect width={roomWidth} height={roomHeight} x={x} y={y} fill={colors.room} stroke="black" strokeWidth={2}></Rect>
       <Line x1={x} y1={y} x2={x + roomWidth} y2={y} stroke={wallColor(north, 0)} strokeWidth={6} />
       <Line
         x1={x + roomWidth}

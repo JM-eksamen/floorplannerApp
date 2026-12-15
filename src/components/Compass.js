@@ -42,7 +42,7 @@ export default function Compass({ north, onChange }) {
             style={{ transform: [{ rotate: -north + "deg" }] }}
           />
           <Text>North: {north}°</Text>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", marginTop: 6 }}>
+          <View style={styles.colorInfo}>
             <ColorInfo color="orange" label="South: most sun" />
             <ColorInfo color="peachpuff" label="East: morning sun" />
             <ColorInfo color="tomato" label="West: evening sun" />
@@ -60,9 +60,9 @@ export default function Compass({ north, onChange }) {
 // helper component
 function ColorInfo({ color, label }) {
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: 6 }}>
-      <View style={{ width: 16, height: 6, backgroundColor: color, marginRight: 4 }} />
-      <Text style={{ fontSize: 12 }}>{label}</Text>
+    <View style={styles.colorInfoItem}>
+      <View style={styles.colorInfoSwatch} />
+      <Text style={styles.colorInfoText}>{label}</Text>
     </View>
   );
 }
